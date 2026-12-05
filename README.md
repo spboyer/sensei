@@ -530,9 +530,12 @@ git reset --soft HEAD~1  # Undo last commit
 
 ## Contributing
 
-Run `npm run validate` for the TypeScript build, Vitest suite, and explicit Node
-test contracts. Validation fails if discovery is empty or any contract has no
-passing, non-skipped tests.
+### Running Validation
+
+From the repository root, restore the locked tooling dependencies with
+`npm ci --prefix scripts`, then run `npm run validate` for the TypeScript build,
+Vitest suite, and explicit Node contract tests. Validation fails if discovery is
+empty or any contract has no passing, non-skipped tests.
 
 ### Improving the Sensei Skill
 
