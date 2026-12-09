@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "stateBackend": "local",
+  "defaultModel": "hydrafusion",
+  "agentModelOverrides": {
+    "rusty": "claude-opus-5.5",
+    "linus": "claude-sonnet-5.5",
+    "basher": "claude-sonnet-5.5",
+    "livingston": "mai-code-2",
+    "danny": "gpt-6.2-sol",
+    "virgil": "gpt-6.1-terra",
+    "scribe": "mai-code-2-flash",
+    "ralph": "mai-code-2-flash",
+    "rai": "mai-code-2",
+    "fact-checker": "mai-code-2"
+  }
+}

@@ -19,7 +19,7 @@ function fixture(t) {
   git('config', 'user.email', 'test@example.invalid');
   const files = payloadPaths.map(path =>
     ['references', 'scripts'].includes(path) ? `${path}/example.txt` : path);
-  for (const path of [...files, '.github/workflows/ignored.yml', '.ai-team/ignored.md']) {
+  for (const path of [...files, '.github/workflows/ignored.yml', '.squad/ignored.md']) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), path === 'SKILL.md' ? '---\nname: sensei\n---\n' : `${path}\n`);
   }

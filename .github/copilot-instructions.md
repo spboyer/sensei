@@ -2,6 +2,10 @@
 
 Follow `AGENTS.md` as the canonical contributor guidance for this repository. This file summarizes the highest-impact rules for GitHub Copilot and Copilot Coding Agent.
 
+## Squad policy
+
+Use [.squad/model-policy.md](../.squad/model-policy.md) and [.squad/routing.md](../.squad/routing.md) for role defaults and scoped ownership. Every artifact, including tests/docs/config and cross-role work, requires a distinct non-author reviewer selected by the **actual author model**: non-MAI → `mai-code-2`; any MAI-family → `gpt-6.2-sol`. Reviewer selected model must differ from actual author model. Record actual models/fallbacks; unknown authors or unenforceable selectors leave the guarantee unmet. A reviewer cannot author the immediate revision and then approve it. The host rejected `hydrafusion`; inherited routing is explicitly authorized for **Squad only**, not specialists/reviewers, and does not establish a concrete Fusion model or underlying family.
+
 ## Project Context
 
 This repository is **Sensei**, an evidence engine for Agent Skills. It validates

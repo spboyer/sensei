@@ -2,6 +2,10 @@
 
 Instructions for AI coding agents working with this repository.
 
+## Squad guidance
+
+Use [.squad/routing.md](.squad/routing.md) for the six specialists and [.squad/model-policy.md](.squad/model-policy.md) for author defaults, actual-model review selection, and runtime limitations. Every artifact (tests/docs/config included) needs a distinct non-author reviewer on the prescribed different selector. Unknown author models or unenforceable selectors leave independence unmet. Keep one accountable owner; support is bounded, not speculative. The current inherited-routing exception is for Squad only after this host rejected `hydrafusion`.
+
 ## Overview
 
 This is **Sensei**, an evidence engine for Agent Skills. It validates portable

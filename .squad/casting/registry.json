@@ -1,0 +1,67 @@
+{
+  "schema": "squad-agent-provenance/v1",
+  "schema_version": 1,
+  "revision": 4,
+  "generated_at": "2026-12-09T12:06:17.764Z",
+  "agents": {
+    "rusty": {
+      "display_name": "Rusty",
+      "persistent_name": "Rusty",
+      "role": "rusty",
+      "universe": "Ocean's Eleven",
+      "status": "active",
+      "created_at": "2026-02-09T21:22:55Z",
+      "updated_at": "2026-02-09T21:22:55Z",
+      "legacy_named": false
+    },
+    "linus": {
+      "display_name": "Linus",
+      "persistent_name": "Linus",
+      "role": "linus",
+      "universe": "Ocean's Eleven",
+      "status": "active",
+      "created_at": "2026-02-09T21:22:55Z",
+      "updated_at": "2026-02-09T21:22:55Z",
+      "legacy_named": false
+    },
+    "basher": {
+      "display_name": "Basher",
+      "persistent_name": "Basher",
+      "role": "basher",
+      "universe": "Ocean's Eleven",
+      "status": "active",
+      "created_at": "2026-02-09T21:22:55Z",
+      "updated_at": "2026-02-09T21:22:55Z",
+      "legacy_named": false
+    },
+    "livingston": {
+      "display_name": "Livingston",
+      "persistent_name": "Livingston",
+      "role": "livingston",
+      "universe": "Ocean's Eleven",
+      "status": "active",
+      "created_at": "2026-02-09T21:22:55Z",
+      "updated_at": "2026-02-09T21:22:55Z",
+      "legacy_named": false
+    },
+    "danny": {
+      "display_name": "Danny",
+      "persistent_name": "Danny",
+      "role": "Core Engine Engineer",
+      "universe": "Ocean's Eleven",
+      "status": "active",
+      "created_at": "2026-12-09T11:54:36.199Z",
+      "updated_at": "2026-12-09T11:54:36.199Z"
+    },
+    "virgil": {
+      "display_name": "Virgil",
+      "persistent_name": "Virgil",
+      "role": "Release and DevOps Engineer",
+      "universe": "Ocean's Eleven",
+      "status": "active",
+      "created_at": "2026-12-09T11:54:39.540Z",
+      "updated_at": "2026-12-09T11:54:39.540Z"
+    }
+  },
+  "transaction_id": "5e538417-2cf0-4918-a93b-841a36b39445"
+}

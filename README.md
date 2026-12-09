@@ -35,6 +35,10 @@ for constraints, runtime limitations, and the separately owned Copilot extension
 - [Troubleshooting](#troubleshooting)
 - [Contributing](#contributing)
 
+## Squad
+
+Contributor ownership spans the engine, evidence/tests, site, docs/skills, and releases: see the [team](.squad/team.md), [routing](.squad/routing.md), and [role/model review policy](.squad/model-policy.md). All artifacts require independent actual-model-based review; configured selectors are not proof of runtime enforcement.
+
 ---
 
 ## Overview
