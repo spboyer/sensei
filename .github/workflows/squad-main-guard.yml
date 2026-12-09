@@ -56,10 +56,10 @@ jobs:
               '## 🚫 Forbidden files detected in PR to a protected branch',
               '',
               'The following files must NOT be merged into `main` or `preview`.',
-              'Only reviewed `.ai-team/team.md`, `.ai-team/decisions.md`, and',
-              '`.ai-team/agents/<one-level-agent>/charter.md` are allowed team policy files.',
-              'All other `.ai-team/` state and all `team-docs` content remain blocked.',
-              'Removals are allowed; renamed files are checked by their destination.',
+              'Reviewed Squad roster, routing, model/config policy, charters, casting,',
+              'and shipped templates are allowed by `.github/scripts/squad-main-guard.mjs`.',
+              'Runtime histories, logs, inboxes, caches and all `team-docs` remain blocked.',
+              'Removals and byte-unchanged `.ai-team/` to `.squad/` renames are allowed.',
               '',
               '### Forbidden files found:',
               '',
@@ -68,7 +68,7 @@ jobs:
               '### How to fix:',
               '',
               'Exclude the listed runtime/internal files from this PR, or remove them if cleanup is intended.',
-              'Keep reviewed curated policy files; do not untrack the entire `.ai-team/` directory.',
+              'Keep reviewed curated policy files; do not untrack the entire `.squad/` directory.',
             ];
 
             core.setFailed(lines.join('\n'));

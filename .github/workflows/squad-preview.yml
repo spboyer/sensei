@@ -23,14 +23,6 @@ jobs:
       - name: Run tests
         run: npm run validate
 
-      - name: Check no .ai-team/ files are tracked
-        run: |
-          if git ls-files --error-unmatch .ai-team/ 2>/dev/null; then
-            echo "::error::❌ .ai-team/ files are tracked on preview — this must not ship."
-            exit 1
-          fi
-          echo "✅ No .ai-team/ files tracked — clean for release."
-
       - name: Validate package.json version
         run: |
           VERSION=$(node -e "console.log(require('./package.json').version)")

@@ -2,3 +2,14 @@ node_modules/
 scripts/dist/
 tmp/
 scripts/src/gepa/__pycache__/
+.squad/orchestration-log/
+.squad/log/
+.squad/decisions/inbox/
+.squad/sessions/
+.squad/.cache/
+.squad/backend/
+.squad-workstream
+.squad/agents/*/history.md
+.squad/memory/audit.jsonl
+.squad/memory/index.json
+.squad/identity/

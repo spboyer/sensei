@@ -1,0 +1,44 @@
+{
+  "assignment_cast_snapshots": {
+    "2026-02-09T21-22-sensei-gh-pages": {
+      "agents": [
+        "rusty",
+        "linus",
+        "basher",
+        "livingston"
+      ],
+      "universe": "Ocean's Eleven",
+      "created_at": "2026-02-09T21:22:55Z"
+    },
+    "cli-cast-r2-2026-12-09T11:54:36.199Z": {
+      "created_at": "2026-12-09T11:54:36.199Z",
+      "agents": [
+        "danny"
+      ],
+      "universe": "Ocean's Eleven"
+    },
+    "cli-cast-r3-2026-12-09T11:54:39.540Z": {
+      "created_at": "2026-12-09T11:54:39.540Z",
+      "agents": [
+        "virgil"
+      ],
+      "universe": "Ocean's Eleven"
+    }
+  },
+  "universe_usage_history": [
+    {
+      "universe": "Ocean's Eleven",
+      "used_at": "2026-02-09T21:22:55Z"
+    },
+    {
+      "universe": "Ocean's Eleven",
+      "used_at": "2026-12-09T11:54:36.199Z"
+    },
+    {
+      "universe": "Ocean's Eleven",
+      "used_at": "2026-12-09T11:54:39.540Z"
+    }
+  ],
+  "transaction_id": "5e538417-2cf0-4918-a93b-841a36b39445",
+  "registry_revision": 4
+}
