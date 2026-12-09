@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { isForbiddenTeamChange } from './squad-main-guard.mjs';
+import { routeArea } from './squad-routing.mjs';
 
 const curated = [
   '.squad/team.md',
@@ -232,3 +233,119 @@ test('active casting members and assignment snapshots respect the universe polic
     }
   }
 });
+
+test('area ownership uses active members and accepts object or string labels', () => {
+  const members = ['Danny', 'Basher', 'Linus', 'Virgil'].map(name => ({ name, active: true }));
+  for (const [area, owner] of [
+    ['scoring', 'Danny'], ['evidence', 'Danny'], ['host-compat', 'Danny'],
+    ['analysis', 'Danny'], ['tokens', 'Danny'], ['gepa', 'Danny'],
+    ['skill', 'Basher'], ['docs', 'Basher'], ['site', 'Linus'],
+    ['action', 'Virgil'], ['release', 'Virgil'],
+  ]) {
+    for (const label of [`area:${area}`, { name: `area:${area}` }]) {
+      assert.equal(routeArea([label], members).member.name, owner, area);
+    }
+  }
+  assert.equal(routeArea(['area:unknown'], members), null);
+  assert.match(routeArea(['area:release'], members.filter(m => m.name !== 'Virgil')).error, /Virgil.*not active/);
+  assert.match(routeArea(['area:release'], members.map(m => ({ ...m, active: false }))).error, /Virgil.*not active/);
+  assert.match(routeArea(['area:site', 'area:release'], members).error, /Conflicting area owners/);
+});
+
+async function runRoutingWorkflow(workflowName, issues, { roster, copilot = false } = {}) {
+  const workflow = await readFile(new URL(`../workflows/squad-${workflowName}.yml`, import.meta.url), 'utf8');
+  const script = workflow.split('          script: |\n')[1].split('\n      # Copilot auto-assign step')[0]
+    .replace(/^ {12}/gm, '');
+  const run = new (Object.getPrototypeOf(async () => {}).constructor)(
+    'require', 'process', 'github', 'context', 'core', script,
+  );
+  const actualRequire = createRequire(import.meta.url);
+  let team = roster ?? await readFile(new URL('../../.squad/team.md', import.meta.url), 'utf8');
+  if (workflowName === 'heartbeat') team += '\nRalph 🔄\n';
+  if (copilot) team += '\n🤖 Coding Agent\n<!-- copilot-auto-assign: true -->\n';
+  const mockRequire = name => name === 'fs' ? {
+    existsSync: path => path === '.squad/team.md',
+    readFileSync: () => team,
+  } : actualRequire(name);
+  const added = [];
+  const comments = [];
+  const warnings = [];
+  const assignments = [];
+  const github = { rest: {
+    issues: {
+      listForRepo: async ({ labels }) => ({ data: labels === 'squad' ? issues : [] }),
+      addLabels: async ({ issue_number, labels }) => added.push({ issue_number, labels }),
+      createComment: async ({ issue_number, body }) => comments.push({ issue_number, body }),
+      addAssignees: async args => assignments.push(args),
+    },
+    pulls: { list: async () => ({ data: [] }) },
+  } };
+  await run(
+    mockRequire,
+    { env: { GITHUB_WORKSPACE: fileURLToPath(new URL('../..', import.meta.url)) } },
+    github,
+    { repo: { owner: 'owner', repo: 'repo' }, payload: { issue: issues[0] } },
+    { info: () => {}, warning: message => warnings.push(message) },
+  );
+  return { added, comments, warnings, assignments };
+}
+
+for (const workflow of ['triage', 'heartbeat']) {
+  test(`${workflow} routes area ownership before keywords and preserves explicit assignments`, async () => {
+    for (const [area, title, owner] of [
+      ['scoring', 'Scoring threshold', 'danny'],
+      ['release', 'Fix release pipeline', 'virgil'],
+      ['site', 'Fix page', 'linus'],
+      ['skill', 'Fix documentation', 'basher'],
+    ]) {
+      const issue = { number: 12, title, labels: ['squad', { name: `area:${area}` }] };
+      const result = await runRoutingWorkflow(workflow, [issue], { copilot: true });
+      assert.deepEqual(result.added[0].labels, [`squad:${owner}`]);
+      assert.match(result.comments[0].body, new RegExp(`Area ownership: area:${area}`));
+      assert.equal(result.assignments.length, 0);
+    }
+    for (const labels of [['squad', 'area:unknown'], ['squad']]) {
+      const result = await runRoutingWorkflow(workflow, [{ number: 13, title: 'Fix bug', labels }]);
+      assert.deepEqual(result.added[0].labels, ['squad:livingston']);
+    }
+    if (workflow === 'triage') {
+      const result = await runRoutingWorkflow(workflow, [{
+        number: 16, title: 'Bug fix', labels: ['squad', 'area:unknown'],
+      }], { copilot: true });
+      assert.deepEqual(result.added[0].labels, ['squad:copilot']);
+      assert.equal(result.assignments.length, 1);
+    }
+    for (const label of ['squad:basher', { name: 'squad:copilot' }]) {
+      const result = await runRoutingWorkflow(workflow, [{
+        number: 14, title: 'Fix bug', labels: ['squad', label, 'area:release'],
+      }]);
+      assert.deepEqual(result.added, []);
+      assert.deepEqual(result.comments, []);
+    }
+  });
+
+  test(`${workflow} warns and routes missing or inactive area owners to Lead`, async () => {
+    const roster = await readFile(new URL('../../.squad/team.md', import.meta.url), 'utf8');
+    for (const team of [
+      roster.replace(/^.*\| Virgil \|.*\n/m, ''),
+      roster.replace(/(\| Virgil \|.*\| )✅ Active( \|)/, '$1Inactive$2'),
+    ]) {
+      const result = await runRoutingWorkflow(workflow, [{
+        number: 15, title: 'Fix bug', labels: ['squad', 'area:release'],
+      }], { roster: team, copilot: true });
+      assert.deepEqual(result.added[0].labels, ['squad:rusty']);
+      assert.match(result.warnings[0], /Virgil.*not active/);
+      assert.match(result.comments[0].body, /Virgil.*not active/);
+      assert.equal(result.assignments.length, 0);
+    }
+  });
+
+  test(`${workflow} sends conflicting area owners to Lead with a warning`, async () => {
+    const result = await runRoutingWorkflow(workflow, [{
+      number: 17, title: 'Fix bug', labels: ['squad', 'area:site', 'area:release'],
+    }], { copilot: true });
+    assert.deepEqual(result.added[0].labels, ['squad:rusty']);
+    assert.match(result.warnings[0], /Conflicting area owners/);
+    assert.match(result.comments[0].body, /Conflicting area owners/);
+  });
+}

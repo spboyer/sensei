@@ -30,6 +30,10 @@ jobs:
         with:
           script: |
             const fs = require('fs');
+            const { pathToFileURL } = require('node:url');
+            const { labelNames, routeArea } = await import(pathToFileURL(
+              `${process.env.GITHUB_WORKSPACE}/.github/scripts/squad-routing.mjs`
+            ).href);
 
             // Read team roster
             const teamFile = '.squad/team.md';
@@ -62,7 +66,8 @@ jobs:
                   members.push({
                     name: cells[0],
                     role: cells[1],
-                    label: `squad:${cells[0].toLowerCase()}`
+                    label: `squad:${cells[0].toLowerCase()}`,
+                    active: /^\s*(?:✅\s*)?active\s*$/i.test(cells[3] || '')
                   });
                 }
               }
@@ -82,10 +87,9 @@ jobs:
               per_page: 20
             });
 
-            const memberLabels = members.map(m => m.label);
             const untriaged = squadIssues.filter(issue => {
-              const issueLabels = issue.labels.map(l => l.name);
-              return !memberLabels.some(ml => issueLabels.includes(ml));
+              const issueLabels = labelNames(issue.labels);
+              return !issueLabels.some(label => label?.startsWith('squad:'));
             });
 
             // 2. Find assigned but unstarted issues (has squad:{member} label, no assignee)
@@ -111,19 +115,19 @@ jobs:
 
             // 3. Find squad issues missing triage verdict (no go:* label)
             const missingVerdict = squadIssues.filter(issue => {
-              const labels = issue.labels.map(l => l.name);
+              const labels = labelNames(issue.labels);
               return !labels.some(l => l.startsWith('go:'));
             });
 
             // 4. Find go:yes issues missing release target
             const goYesIssues = squadIssues.filter(issue => {
-              const labels = issue.labels.map(l => l.name);
+              const labels = labelNames(issue.labels);
               return labels.includes('go:yes') && !labels.some(l => l.startsWith('release:'));
             });
 
             // 4b. Find issues missing type: label
             const missingType = squadIssues.filter(issue => {
-              const labels = issue.labels.map(l => l.name);
+              const labels = labelNames(issue.labels);
               return !labels.some(l => l.startsWith('type:'));
             });
 
@@ -136,7 +140,7 @@ jobs:
             });
 
             const squadPRs = openPRs.filter(pr =>
-              pr.labels.some(l => l.name.startsWith('squad'))
+              labelNames(pr.labels).some(l => l.startsWith('squad'))
             );
 
             // Build status summary
@@ -176,8 +180,25 @@ jobs:
               let assignedMember = null;
               let reason = '';
 
+              const areaRoute = routeArea(issue.labels, members);
+              if (areaRoute?.error) {
+                core.warning(areaRoute.error);
+                assignedMember = members.find(m =>
+                  m.role.toLowerCase().includes('lead') ||
+                  m.role.toLowerCase().includes('architect')
+                );
+                reason = areaRoute.error;
+                if (!assignedMember) {
+                  core.warning(`No Lead role found in team roster — cannot triage #${issue.number}`);
+                  continue;
+                }
+              } else if (areaRoute) {
+                assignedMember = areaRoute.member;
+                reason = `Area ownership: ${areaRoute.areas.join(', ')}`;
+              }
+
               // Simple keyword-based routing
-              for (const member of members) {
+              for (const member of assignedMember ? [] : members) {
                 const role = member.role.toLowerCase();
                 if ((role.includes('frontend') || role.includes('ui')) &&
                     (issueText.includes('ui') || issueText.includes('frontend') ||
