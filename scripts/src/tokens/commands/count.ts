@@ -4,7 +4,7 @@
 
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { relative } from 'node:path';
-import { findMarkdownFiles, resolvePathFromRoot, resolveRootDir } from './utils.js';
+import { findMarkdownFiles, reportDiscoveryErrorWhenDebug, resolvePathFromRoot, resolveRootDir } from './utils.js';
 import {
   estimateTokens,
   normalizePath,
@@ -140,7 +140,7 @@ export function count(paths: string[], options: CountOptions = {}): void {
   
   if (paths.length === 0) {
     // Scan current directory
-    filesToProcess = findMarkdownFiles(rootDir);
+    filesToProcess = findMarkdownFiles(rootDir, reportDiscoveryErrorWhenDebug);
   } else {
     // Process specified paths
     for (const p of paths) {
@@ -152,7 +152,7 @@ export function count(paths: string[], options: CountOptions = {}): void {
       
       const stats = statSync(fullPath);
       if (stats.isDirectory()) {
-        filesToProcess.push(...findMarkdownFiles(fullPath));
+        filesToProcess.push(...findMarkdownFiles(fullPath, reportDiscoveryErrorWhenDebug));
       } else {
         filesToProcess.push(fullPath);
       }

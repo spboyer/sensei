@@ -23,6 +23,7 @@ for constraints, runtime limitations, and the separately owned Copilot extension
 ## Table of Contents
 
 - [Overview](#overview)
+- [Install](#install)
 - [Quick Start](#quick-start)
 - [Distribution and Release Status](#distribution-and-release-status)
 - [Prerequisites](#prerequisites)
@@ -67,6 +68,65 @@ Sensei implements the "Ralph Wiggum" technique:
 7. **Summary** - Display before/after findings and evidence limits
 8. **Prompt** - Ask user: Commit, Create Issue, or Skip?
 9. **Repeat** - Until the intended gates and tests pass
+
+---
+
+## Install
+
+Cloning from GitHub needs only Git: no Node.js, npm, or published Sensei package.
+Copilot discovers the skill because the clone directory is `sensei` inside a
+skills folder. `git clone` refuses a non-empty destination, so an existing install
+is never overwritten.
+
+**Personal skills** (all projects):
+
+```bash
+mkdir -p "$HOME/.copilot/skills"
+git clone https://github.com/spboyer/sensei.git "$HOME/.copilot/skills/sensei"
+```
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME\.copilot\skills" | Out-Null
+git clone https://github.com/spboyer/sensei.git "$HOME\.copilot\skills\sensei"
+```
+
+**Project skills** (run from the consuming project's root):
+
+```bash
+mkdir -p .github/skills
+git clone https://github.com/spboyer/sensei.git .github/skills/sensei
+```
+
+```powershell
+New-Item -ItemType Directory -Force ".github\skills" | Out-Null
+git clone https://github.com/spboyer/sensei.git ".github\skills\sensei"
+```
+
+**Pinned release** (add `--branch v1.6.3 --depth 1` to either command):
+
+```bash
+git clone --branch v1.6.3 --depth 1 https://github.com/spboyer/sensei.git "$HOME/.copilot/skills/sensei"
+```
+
+```powershell
+git clone --branch v1.6.3 --depth 1 https://github.com/spboyer/sensei.git "$HOME\.copilot\skills\sensei"
+```
+
+**Alternative:** `npx skills add spboyer/sensei`. This npm-hosted installer fetches
+the skill content from GitHub; it is separate from the `@spboyer/sensei` npm CLI,
+which may lag GitHub releases.
+
+**Source CLI** (optional; needs Node.js 22.12.0+ in 22.x, 24.x, or 26.0.0+). Run in
+a clone of the repository. Dependencies come from npm, but nothing from Sensei's
+own npm publication is used:
+
+```bash
+git clone https://github.com/spboyer/sensei.git
+cd sensei
+npm ci --prefix scripts
+npm run build
+node scripts/dist/tokens/cli.js score .
+```
 
 ---
 
@@ -127,6 +187,10 @@ sensei check --root . --config .token-limits.json --strict
 `--config` selects limits; `--emit-proof` writes `sensei-audit.md`;
 `.sensei.json` enables repo policy. The release page also includes the committed
 source bundle, provenance JSON, and checksum manifests.
+
+Invalid limits or an incomplete check fail even without `--strict`. See
+[token limits configuration](references/configuration.md#token-limits) for
+fallback behavior and how JSON reports indicate incomplete scans.
 
 #### GitHub Action
 
@@ -277,31 +341,23 @@ automatically.
 
 ### Installation
 
-#### Option 1: [Copilot CLI skill and source bundles](references/distribution.md)
+#### Skill Installation
+
+See [Install](#install) for Git commands. The personal location is not a guarantee
+of cloud availability; check the [surface/location matrix](references/portability.md)
+and [source bundles](references/distribution.md). To run the bundled token CLI from
+an installed skill, restore its dependencies first:
 
 ```bash
-mkdir -p "$HOME/.copilot/skills"
-git clone https://github.com/spboyer/sensei.git "$HOME/.copilot/skills/sensei"
-cd ~/.copilot/skills/sensei/scripts && npm install
+cd ~/.copilot/skills/sensei && npm ci --prefix scripts
 ```
 
-This is the personal Copilot CLI location, not a guarantee of cloud availability.
-Check the [surface/location matrix](references/portability.md). Invoke with:
+Invoke with:
 ```
 Run sensei on my-skill-name
 ```
 
-#### Option 2: Install in Project Skills Folder
-
-For project-specific installation:
-
-```bash
-mkdir -p .github/skills
-git clone https://github.com/spboyer/sensei.git .github/skills/sensei
-cd .github/skills/sensei/scripts && npm install
-```
-
-#### Option 3: Install the CLI from a GitHub Release
+#### Install the CLI from a GitHub Release
 
 For CLI use without npm registry publication:
 

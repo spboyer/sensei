@@ -49,6 +49,7 @@ Run from the `docs/` directory:
 GitHub Actions auto-deploys on push to `main` when `docs/**` changes.
 
 - **Workflow:** `.github/workflows/deploy-pages.yml`
+- **Preview workflow:** `.github/workflows/squad-docs.yml` runs on `preview` changes or manually; both workflows build the Astro site and upload `docs/dist`.
 - **Pattern:** Two-job build + deploy (checkout → build → upload artifact → deploy-pages)
 - **Trigger:** Push to `main` (`docs/**` path filter) + manual `workflow_dispatch`
 - **Prerequisite:** GitHub Pages source must be set to "GitHub Actions" in repo settings

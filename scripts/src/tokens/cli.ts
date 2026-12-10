@@ -44,8 +44,8 @@ Options:
   --sort=<field>       Sort by: tokens | name | path (count only)
   --min-tokens=<n>     Filter files with less than n tokens (count only)
   --no-total           Hide total row (count only)
-  --strict             Exit with error if limits exceeded (check only)
-  --quiet              Suppress output except errors (check only)
+  --strict             Fail on exceeded limits (check only); incomplete scans always fail
+  --quiet              Suppress table output, not JSON or errors (check only)
   --root=<path>        Resolve paths and default config from this project root
   --config=<path>      Use a specific token limits JSON file
   --min-savings=<n>    Minimum savings to suggest (default: 10)
@@ -67,7 +67,10 @@ Examples:
   sensei compare main feature     Compare two branches
 
 Configuration:
-  Create .token-limits.json in project root to customize limits:
+  Create .token-limits.json in the project root or use --config.
+  Invalid configurations always fail check and suggest. If no config is
+  specified and .token-limits.json is absent, use built-in limits.
+  Only "defaults" is required; "overrides" is optional:
   {
     "defaults": {
       "SKILL.md": 500,

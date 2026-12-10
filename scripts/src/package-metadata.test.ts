@@ -9,6 +9,7 @@ interface PackageJson {
   readonly engines?: Record<string, string>;
   readonly exports?: Record<string, unknown>;
   readonly files?: string[];
+  readonly scripts?: Record<string, string>;
 }
 
 function versionAtLeast(range: string, minimum: string): boolean {
@@ -104,6 +105,30 @@ describe('package integration metadata', () => {
     expect(workflows).not.toMatch(/actions\/setup-node@v[1-6]\b/);
     expect(workflows).not.toMatch(/actions\/upload-pages-artifact@v[1-4]\b/);
     expect(workflows).not.toMatch(/actions\/deploy-pages@v[1-4]\b/);
+  });
+
+  it('builds and uploads the Astro site in both Pages workflows', () => {
+    for (const file of ['deploy-pages.yml', 'squad-docs.yml']) {
+      const workflow = readFileSync(`../.github/workflows/${file}`, 'utf-8');
+      const parsed = parseYaml(workflow) as {
+        jobs: { build: { steps: Array<{ run?: string; uses?: string; with?: { path?: string }; 'working-directory'?: string }> } };
+      };
+      const steps = parsed.jobs.build.steps;
+      const runsInDocs = (command: string) => steps.some((step) =>
+        step.run === `cd docs && ${command}` ||
+        (step['working-directory'] === 'docs' && step.run === command)
+      );
+
+      expect(runsInDocs('npm ci'), file).toBe(true);
+      expect(runsInDocs('npm run build'), file).toBe(true);
+      expect(steps.some((step) =>
+        step.uses?.startsWith('actions/upload-pages-artifact@') && step.with?.path === 'docs/dist'
+      ), file).toBe(true);
+      expect(workflow, file).not.toMatch(/docs\/build\.js|markdown-it|_site/);
+    }
+
+    expect(docsPkg.scripts?.build).toBe('astro build');
+    expect(readFileSync('../docs/astro.config.mjs', 'utf-8')).toContain("base: '/sensei'");
   });
 
   it('publishes through GitHub OIDC instead of a long-lived npm token', () => {

@@ -6,7 +6,7 @@ import { execFileSync, execSync, spawnSync } from 'node:child_process';
 import { closeSync, mkdtempSync, openSync, readFileSync, readSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
-import { findMarkdownFiles } from './utils.js';
+import { findMarkdownFiles, reportDiscoveryErrorWhenDebug } from './utils.js';
 import {
   estimateTokens,
   normalizePath,
@@ -225,7 +225,8 @@ function isGitRepo(): boolean {
 function compareRefs(baseRef: string, headRef: string, rootDir: string): FileComparison[] {
   const baseFiles = getFilesFromRef(baseRef);
   const headFiles = headRef === 'WORKING'
-    ? new Map(findMarkdownFiles(rootDir).map(file => [relative(rootDir, file), measureContent(readFileSync(file, 'utf-8'))]))
+    ? new Map(findMarkdownFiles(rootDir, reportDiscoveryErrorWhenDebug)
+      .map(file => [relative(rootDir, file), measureContent(readFileSync(file, 'utf-8'))]))
     : getFilesFromRef(headRef);
   const allFiles = new Set([...baseFiles.keys(), ...headFiles.keys()]);
   
