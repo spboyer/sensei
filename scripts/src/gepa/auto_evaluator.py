@@ -281,11 +281,16 @@ def score_content_quality(
     # Routing patterns — check frontmatter description (where routing belongs)
     desc_lower = (frontmatter or {}).get("description", "").lower() if frontmatter else ""
     combined = desc_lower + " " + content_lower
-    for pattern, label in [
-        ("use for:", "has_use_for"),
-        ("when:", "has_when"),
+    has_use_for = any(
+        re.search(r"\buse\s+for\s*:", re.sub(r"\b(?:do\s+not|don['’]?t)\s+use\s+for\s*:", " ", text))
+        is not None
+        for text in (desc_lower, content_lower)
+    )
+    for pattern, label, present in [
+        ("use for:", "has_use_for", has_use_for),
+        ("when:", "has_when", "when:" in combined),
     ]:
-        if pattern in combined:
+        if present:
             scores[label] = 1.0
         else:
             scores[label] = 0.0
