@@ -4,7 +4,7 @@
 
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { relative } from 'node:path';
-import { loadConfig, getLimitForFile, findMarkdownFiles, resolvePathFromRoot, resolveRootDir } from './utils.js';
+import { loadConfig, createLimitResolver, findMarkdownFiles, reportDiscoveryErrorWhenDebug, resolvePathFromRoot, resolveRootDir } from './utils.js';
 import {
   estimateTokens,
   normalizePath,
@@ -35,13 +35,13 @@ const DEFAULT_OPTIONS: SuggestOptions = {
 /**
  * Analyzes a markdown file for potential token optimizations.
  */
-function analyzeFile(filePath: string, rootDir: string, config: ReturnType<typeof loadConfig>): FileAnalysis | null {
+function analyzeFile(filePath: string, rootDir: string, resolveLimit: ReturnType<typeof createLimitResolver>): FileAnalysis | null {
   try {
     const content = readFileSync(filePath, 'utf-8');
     const relativePath = normalizePath(relative(rootDir, filePath));
     const lines = content.split('\n');
     const tokens = estimateTokens(content);
-    const { limit } = getLimitForFile(relativePath, config, rootDir);
+    const { limit } = resolveLimit(relativePath);
     
     const suggestions: Suggestion[] = [];
     
@@ -223,12 +223,12 @@ function outputJson(analyses: FileAnalysis[]): void {
 export function suggest(paths: string[], options: SuggestOptions = {}): void {
   const opts = { ...DEFAULT_OPTIONS, ...options };
   const rootDir = resolveRootDir(opts.root);
-  const config = loadConfig(rootDir, opts.config);
+  const resolveLimit = createLimitResolver(loadConfig(rootDir, opts.config));
   
   let filesToProcess: string[] = [];
   
   if (paths.length === 0) {
-    filesToProcess = findMarkdownFiles(rootDir);
+    filesToProcess = findMarkdownFiles(rootDir, reportDiscoveryErrorWhenDebug);
   } else {
     for (const p of paths) {
       const fullPath = resolvePathFromRoot(rootDir, p);
@@ -239,7 +239,7 @@ export function suggest(paths: string[], options: SuggestOptions = {}): void {
       
       const stats = statSync(fullPath);
       if (stats.isDirectory()) {
-        filesToProcess.push(...findMarkdownFiles(fullPath));
+        filesToProcess.push(...findMarkdownFiles(fullPath, reportDiscoveryErrorWhenDebug));
       } else {
         filesToProcess.push(fullPath);
       }
@@ -247,7 +247,7 @@ export function suggest(paths: string[], options: SuggestOptions = {}): void {
   }
   
   const analyses = filesToProcess
-    .map(file => analyzeFile(file, rootDir, config))
+    .map(file => analyzeFile(file, rootDir, resolveLimit))
     .filter((a): a is FileAnalysis => a !== null);
   
   if (opts.format === 'json') {

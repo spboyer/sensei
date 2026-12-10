@@ -129,8 +129,9 @@ Sensei's workflow suggests about 500 tokens in `SKILL.md` and references near
 under 5000 tokens and 500 lines, not a mandatory 500-token maximum.
 The CLI uses a character-based token estimate, not an exact tokenizer.
 
-`check` enforces configured `.token-limits.json` thresholds; `--strict` makes
-exceeded configured limits fail. `suggest` emits optional optimization ideas.
+`check` reports configured `.token-limits.json` threshold breaches; `--strict`
+makes those breaches fail. Invalid configuration and incomplete scans fail
+with or without `--strict`. `suggest` emits optional optimization ideas.
 Keep those warnings separate from optional `score` recommendations.
 Repo-local `.sensei.json` / AGENTS.md policy remains authoritative for local
 description style; use `--no-repo-policy` only intentionally. When running from

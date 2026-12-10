@@ -2,15 +2,24 @@
  * Check markdown files against token limits
  */
 
-import { readFileSync, existsSync, statSync } from 'node:fs';
+import { readFileSync, statSync, type Stats } from 'node:fs';
 import { relative } from 'node:path';
-import { createLimitResolver, loadConfig, findMarkdownFiles, resolvePathFromRoot, resolveRootDir } from './utils.js';
+import {
+  assertRealPathWithinRoot,
+  createLimitResolver,
+  findMarkdownFiles,
+  getFsErrorCode,
+  loadConfig,
+  resolveLexicalPathFromRoot,
+  resolveRootDir
+} from './utils.js';
 import {
   estimateTokens,
   normalizePath,
   getErrorMessage,
   type ValidationResult,
   type ValidationReport,
+  type TokenScanError,
   type RootConfigOptions
 } from './types.js';
 
@@ -32,33 +41,29 @@ const DEFAULT_OPTIONS: CheckOptions = {
 function checkFile(
   filePath: string,
   rootDir: string,
-  resolveLimit: ReturnType<typeof createLimitResolver>
+  resolveLimit: ReturnType<typeof createLimitResolver>,
+  errors: TokenScanError[]
 ): ValidationResult | null {
+  let content: string;
   try {
-    const content = readFileSync(filePath, 'utf-8');
-    const relativePath = normalizePath(relative(rootDir, filePath));
-    const tokens = estimateTokens(content);
-    const { limit, pattern } = resolveLimit(relativePath);
-    
-    return {
-      file: relativePath,
-      tokens,
-      limit,
-      exceeded: tokens > limit,
-      pattern
-    };
+    content = readFileSync(filePath, 'utf-8');
   } catch (error) {
-    console.error(`⚠️  Error reading ${filePath}: ${getErrorMessage(error)}`);
+    errors.push({ stage: 'read', path: filePath, message: getErrorMessage(error) });
     return null;
   }
+
+  const relativePath = normalizePath(relative(rootDir, filePath));
+  const tokens = estimateTokens(content);
+  const { limit, pattern } = resolveLimit(relativePath);
+  return { file: relativePath, tokens, limit, exceeded: tokens > limit, pattern };
 }
 
 /**
  * Outputs results as a formatted table.
  */
-function outputTable(results: ValidationResult[], quiet: boolean): void {
+function outputTable(results: ValidationResult[], quiet: boolean, complete: boolean): void {
   if (results.length === 0) {
-    if (!quiet) {
+    if (!quiet && complete) {
       console.log('No markdown files found.');
     }
     return;
@@ -97,51 +102,42 @@ function outputTable(results: ValidationResult[], quiet: boolean): void {
 }
 
 /**
- * Outputs results as JSON.
- */
-function outputJson(results: ValidationResult[]): void {
-  const report: ValidationReport = {
-    timestamp: new Date().toISOString(),
-    totalFiles: results.length,
-    exceededCount: results.filter(r => r.exceeded).length,
-    results
-  };
-  
-  console.log(JSON.stringify(report, null, 2));
-}
-
-/**
  * Main check command.
  */
 export function check(paths: string[], options: CheckOptions = {}): void {
   const opts = { ...DEFAULT_OPTIONS, ...options };
   const rootDir = resolveRootDir(opts.root);
-  const config = loadConfig(rootDir, opts.config);
-  
+  const resolveLimit = createLimitResolver(loadConfig(rootDir, opts.config));
+  const errors: TokenScanError[] = [];
+  const scanDirectory = (dir: string) => findMarkdownFiles(dir, issue => { errors.push(issue); });
   let filesToProcess: string[] = [];
-  
+
   if (paths.length === 0) {
-    filesToProcess = findMarkdownFiles(rootDir);
+    filesToProcess = scanDirectory(rootDir);
   } else {
     for (const p of paths) {
-      const fullPath = resolvePathFromRoot(rootDir, p);
-      
-      if (!existsSync(fullPath)) {
-        throw new Error(`Path not found: ${p}`);
+      const fullPath = resolveLexicalPathFromRoot(rootDir, p);
+      let stats: Stats | undefined;
+      try {
+        stats = statSync(fullPath, { throwIfNoEntry: false });
+        if (stats) assertRealPathWithinRoot(rootDir, fullPath, p);
+      } catch (error) {
+        if (!getFsErrorCode(error)) throw error;
+        errors.push({ stage: 'discovery', path: fullPath, message: getErrorMessage(error) });
+        continue;
       }
-      
-      const stats = statSync(fullPath);
+
+      if (!stats) throw new Error(`Path not found: ${p}`);
       if (stats.isDirectory()) {
-        filesToProcess.push(...findMarkdownFiles(fullPath));
+        filesToProcess.push(...scanDirectory(fullPath));
       } else {
         filesToProcess.push(fullPath);
       }
     }
   }
   
-  const resolveLimit = createLimitResolver(config);
   const results = filesToProcess
-    .map(file => checkFile(file, rootDir, resolveLimit))
+    .map(file => checkFile(file, rootDir, resolveLimit, errors))
     .filter((r): r is ValidationResult => r !== null);
   
   // Sort by exceeded first, then by path
@@ -152,15 +148,29 @@ export function check(paths: string[], options: CheckOptions = {}): void {
     return a.file.localeCompare(b.file);
   });
   
+  const complete = errors.length === 0;
+  const exceededCount = results.filter(r => r.exceeded).length;
   if (opts.format === 'json') {
-    outputJson(results);
+    const report: ValidationReport = {
+      timestamp: new Date().toISOString(),
+      totalFiles: results.length,
+      exceededCount,
+      results,
+      complete,
+      errors
+    };
+    console.log(JSON.stringify(report, null, 2));
   } else {
-    outputTable(results, opts.quiet ?? false);
+    outputTable(results, opts.quiet ?? false, complete);
+    if (!complete) console.error('Token check scan is incomplete.');
   }
-  
-  // Exit with error code if any files exceeded limits and strict mode is enabled
-  const exceeded = results.filter(r => r.exceeded);
-  if (opts.strict && exceeded.length > 0) {
-    process.exit(1);
+
+  for (const { stage, path, message } of errors) {
+    const operation = stage === 'discovery' ? 'discovering markdown at' : 'reading';
+    console.error(`Error ${operation} ${path}: ${message}`);
+  }
+
+  if (!complete || (opts.strict && exceededCount > 0)) {
+    process.exitCode = 1;
   }
 }

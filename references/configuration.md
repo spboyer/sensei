@@ -97,8 +97,26 @@ Sensei detects test frameworks by checking:
 | Configured check limit | `.token-limits.json` | `--config=path/to/limits.json` |
 
 The 500-token target is advisory; the spec recommends under 5000 tokens, not a
-mandatory hard limit. `check --strict` enforces your configured thresholds, while
-`suggest` emits optional ideas. See [scoring](scoring.md).
+mandatory hard limit. A limits file can define just `defaults`:
+
+```json
+{"defaults":{"SKILL.md":500,"*.md":2000}}
+```
+
+`overrides` is optional and defaults to an empty map. Limits must be finite,
+non-negative numbers. `check` and `suggest` use `--config` if supplied (relative
+paths resolve from `--root`), otherwise they look for `.token-limits.json` at
+the root. Only an absent auto-discovered config uses built-in limits. A missing
+explicit config or any unreadable or invalid config fails before scanning, with
+a diagnostic on stderr and no JSON report.
+
+Exceeding a limit makes `check` fail only with `--strict`. Discovery and file read
+failures always exit nonzero. `check --format=json` writes one report to stdout
+for an accepted scan, including `complete` and an `errors` array with `stage`
+(`discovery` or `read`), absolute `path`, and `message` for each failure. The
+counts and results describe only successfully measured files. A complete scan
+has `errors: []`, even if it is empty or exceeds a limit. Scan diagnostics go
+to stderr, including with `--quiet`. See [scoring](scoring.md).
 
 ## Scoring Target
 

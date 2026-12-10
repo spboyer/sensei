@@ -38,11 +38,19 @@ export interface ValidationResult {
   readonly pattern: string;
 }
 
+export interface TokenScanError {
+  readonly stage: 'discovery' | 'read';
+  readonly path: string;
+  readonly message: string;
+}
+
 export interface ValidationReport {
   readonly timestamp: string;
   readonly totalFiles: number;
   readonly exceededCount: number;
   readonly results: ValidationResult[];
+  readonly complete: boolean;
+  readonly errors: TokenScanError[];
 }
 
 export interface FileTokens {
