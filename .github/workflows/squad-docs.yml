@@ -26,17 +26,24 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
 
       - name: Install build dependencies
-        run: npm install --no-save markdown-it markdown-it-anchor
+        run: cd docs && npm ci
 
       - name: Build docs site
-        run: node docs/build.js --out _site --base /squad
+        run: cd docs && npm run build
+
+      - name: Verify docs site
+        run: |
+          test -f docs/dist/index.html
+          grep -q '/sensei/' docs/dist/index.html
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: _site
+          path: docs/dist
 
   deploy:
     needs: build
