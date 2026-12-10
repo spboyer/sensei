@@ -1,5 +1,117 @@
 ---
-const installCommand = 'npx skills add spboyer/sensei';
+const copyIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="0" ry="0"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+const lines = (...parts: string[]) => parts.join('\n');
+const installSections = [
+  {
+    id: 'personal',
+    title: 'Personal skills (all projects)',
+    blocks: [
+      {
+        id: 'bash',
+        label: 'Bash',
+        text: lines(
+          'mkdir -p "$HOME/.copilot/skills"',
+          'git clone https://github.com/spboyer/sensei.git "$HOME/.copilot/skills/sensei"',
+        ),
+      },
+      {
+        id: 'powershell',
+        label: 'PowerShell',
+        text: lines(
+          String.raw`New-Item -ItemType Directory -Force "$HOME\.copilot\skills" | Out-Null`,
+          String.raw`git clone https://github.com/spboyer/sensei.git "$HOME\.copilot\skills\sensei"`,
+        ),
+      },
+    ],
+  },
+  {
+    id: 'project',
+    title: "Project skills (run from your project's root)",
+    blocks: [
+      {
+        id: 'bash',
+        label: 'Bash',
+        text: lines(
+          'mkdir -p .github/skills',
+          'git clone https://github.com/spboyer/sensei.git .github/skills/sensei',
+        ),
+      },
+      {
+        id: 'powershell',
+        label: 'PowerShell',
+        text: lines(
+          String.raw`New-Item -ItemType Directory -Force ".github\skills" | Out-Null`,
+          String.raw`git clone https://github.com/spboyer/sensei.git ".github\skills\sensei"`,
+        ),
+      },
+    ],
+  },
+  {
+    id: 'npx',
+    title: 'Alternative: npx skills add',
+    note: 'This npm-hosted installer fetches the skill content from GitHub. It is separate from the @spboyer/sensei npm CLI, which may lag GitHub releases.',
+    blocks: [{ id: 'cmd', label: 'npx', text: 'npx skills add spboyer/sensei' }],
+  },
+  {
+    id: 'pinned',
+    collapsed: true,
+    title: 'Pinned release v1.6.3',
+    note: 'Clones the v1.6.3 tag with --depth 1 for a reproducible install. Project commands run from your project root.',
+    blocks: [
+      {
+        id: 'personal-bash',
+        label: 'Personal, Bash',
+        text: lines(
+          'mkdir -p "$HOME/.copilot/skills"',
+          'git clone --branch v1.6.3 --depth 1 https://github.com/spboyer/sensei.git "$HOME/.copilot/skills/sensei"',
+        ),
+      },
+      {
+        id: 'personal-powershell',
+        label: 'Personal, PowerShell',
+        text: lines(
+          String.raw`New-Item -ItemType Directory -Force "$HOME\.copilot\skills" | Out-Null`,
+          String.raw`git clone --branch v1.6.3 --depth 1 https://github.com/spboyer/sensei.git "$HOME\.copilot\skills\sensei"`,
+        ),
+      },
+      {
+        id: 'project-bash',
+        label: 'Project, Bash',
+        text: lines(
+          'mkdir -p .github/skills',
+          'git clone --branch v1.6.3 --depth 1 https://github.com/spboyer/sensei.git .github/skills/sensei',
+        ),
+      },
+      {
+        id: 'project-powershell',
+        label: 'Project, PowerShell',
+        text: lines(
+          String.raw`New-Item -ItemType Directory -Force ".github\skills" | Out-Null`,
+          String.raw`git clone --branch v1.6.3 --depth 1 https://github.com/spboyer/sensei.git ".github\skills\sensei"`,
+        ),
+      },
+    ],
+  },
+  {
+    id: 'source',
+    collapsed: true,
+    title: 'Source CLI (optional)',
+    note: "Needs Node.js 22.12.0+ in 22.x, 24.x, or 26.0.0+; the skill itself does not. Dependencies come from npm, but nothing from Sensei's own npm package is used.",
+    blocks: [
+      {
+        id: 'cmd',
+        label: 'Bash or PowerShell',
+        text: lines(
+          'git clone https://github.com/spboyer/sensei.git',
+          'cd sensei',
+          'npm ci --prefix scripts',
+          'npm run build',
+          'node scripts/dist/tokens/cli.js score .',
+        ),
+      },
+    ],
+  },
+];
 const examples = [
   {
     command: 'Run sensei on my-skill-name',
@@ -28,13 +140,13 @@ const examples = [
 ];
 ---
 
-<section class="py-24 md:py-32 px-6">
+<section id="quick-start" class="py-24 md:py-32 px-6">
   <div class="max-w-4xl mx-auto">
     <h2 class="text-3xl md:text-4xl font-bold tracking-tight text-light-gray">
       Quick Start
     </h2>
     <p class="mt-4 text-mid-gray text-lg max-w-2xl">
-      Install it as a skill, install the CLI from GitHub Releases, or pin the GitHub Action.
+      Install it as a skill with Git, install the CLI from GitHub Releases, or pin the GitHub Action.
     </p>
     <p class="mt-4 text-mid-gray max-w-2xl">
       Version 1.6.3 includes calibrated authoring checks, evidence profiles,
@@ -52,18 +164,47 @@ const examples = [
       Local personal skills are not automatically available in cloud sessions.
       Static scoring is not observed activation or a security audit.
     </p>
-    <div class="mt-12">
-      <div class="inline-flex items-center bg-dark-gray border border-mid-gray/20 font-mono text-base">
-        <code id="qs-install-cmd" class="px-6 py-4 text-light-gray select-all">{installCommand}</code>
-        <button
-          id="qs-copy-btn"
-          class="px-5 py-4 border-l border-mid-gray/20 text-mid-gray hover:text-orange-accent transition-colors cursor-pointer"
-          aria-label="Copy install command"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="0" ry="0"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-        </button>
-      </div>
+    <div class="mt-12 max-w-2xl text-mid-gray">
+      <h3 class="text-lg font-semibold text-light-gray">Install with Git</h3>
+      <p class="mt-2 leading-relaxed">
+        Git is all the skill needs: no Node.js, npm, or published Sensei package.
+        Copilot discovers it because the clone directory is <code class="text-light-gray">sensei</code>
+        inside a skills folder. <code class="text-light-gray">git clone</code> refuses a non-empty
+        destination, so an existing install is never overwritten.
+      </p>
     </div>
+    <div class="mt-8 space-y-8">
+      {installSections.map((s) => {
+        const Wrapper = s.collapsed ? 'details' : 'div';
+        return (
+          <Wrapper class={s.collapsed ? 'border border-mid-gray/20 bg-dark-gray/40 px-5 py-4' : undefined}>
+            {s.collapsed ? (
+              <summary class="cursor-pointer font-semibold text-light-gray">{s.title}</summary>
+            ) : (
+              <h4 class="font-semibold text-light-gray">{s.title}</h4>
+            )}
+            {s.note && <p class="mt-2 max-w-2xl text-sm leading-relaxed text-mid-gray">{s.note}</p>}
+            {s.blocks.map((b) => (
+              <div role="group" aria-labelledby={`qs-${s.id}-${b.id}-label`} class="mt-3">
+                <p id={`qs-${s.id}-${b.id}-label`} class="mb-1 text-xs uppercase tracking-wide text-mid-gray">{b.label}</p>
+                <div class="flex w-fit max-w-full items-stretch bg-dark-gray border border-mid-gray/20 font-mono text-sm">
+                  <pre class="min-w-0 overflow-x-auto px-5 py-3 text-light-gray" tabindex="0"><code id={`qs-${s.id}-${b.id}-cmd`} class="select-all">{b.text}</code></pre>
+                  <button
+                    type="button"
+                    data-qs-copy={`qs-${s.id}-${b.id}-cmd`}
+                    class="shrink-0 px-4 border-l border-mid-gray/20 text-mid-gray hover:text-orange-accent transition-colors cursor-pointer"
+                    aria-label={`Copy ${s.title}: ${b.label}`}
+                  >
+                    <Fragment set:html={copyIcon} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </Wrapper>
+        );
+      })}
+    </div>
+    <p class="sr-only" role="status" id="qs-copy-status"></p>
     <div class="mt-16 space-y-4">
       {examples.map((ex) => (
         <div class="flex flex-col md:flex-row md:items-center gap-2 md:gap-6">
@@ -119,22 +260,28 @@ const examples = [
 </section>
 
 <script>
-  const qsBtn = document.getElementById('qs-copy-btn');
-  const qsCmd = document.getElementById('qs-install-cmd');
-  if (qsBtn && qsCmd) {
-    qsBtn.addEventListener('click', async () => {
+  const checkIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+  const status = document.getElementById('qs-copy-status');
+  document.querySelectorAll<HTMLButtonElement>('[data-qs-copy]').forEach((btn) => {
+    const cmd = document.getElementById(btn.dataset.qsCopy ?? '');
+    if (!cmd) return;
+    const copyIcon = btn.innerHTML;
+    btn.addEventListener('click', async () => {
       try {
-        await navigator.clipboard.writeText(qsCmd.textContent?.trim() ?? '');
-        qsBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+        await navigator.clipboard.writeText(cmd.textContent?.trim() ?? '');
+        btn.innerHTML = checkIcon;
+        if (status) status.textContent = 'Copied to clipboard';
         setTimeout(() => {
-          qsBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="0" ry="0"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+          btn.innerHTML = copyIcon;
+          if (status) status.textContent = '';
         }, 2000);
       } catch {
         const range = document.createRange();
-        range.selectNodeContents(qsCmd);
+        range.selectNodeContents(cmd);
         window.getSelection()?.removeAllRanges();
         window.getSelection()?.addRange(range);
+        if (status) status.textContent = 'Copy failed; command selected';
       }
     });
-  }
+  });
 </script>

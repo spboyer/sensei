@@ -1,5 +1,23 @@
 ---
-const installCommand = 'npx skills add spboyer/sensei';
+const copyIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="0" ry="0"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+const installCommands = [
+  {
+    id: 'bash',
+    label: 'Bash',
+    text: [
+      'mkdir -p "$HOME/.copilot/skills"',
+      'git clone https://github.com/spboyer/sensei.git "$HOME/.copilot/skills/sensei"',
+    ].join('\n'),
+  },
+  {
+    id: 'powershell',
+    label: 'PowerShell',
+    text: [
+      String.raw`New-Item -ItemType Directory -Force "$HOME\.copilot\skills" | Out-Null`,
+      String.raw`git clone https://github.com/spboyer/sensei.git "$HOME\.copilot\skills\sensei"`,
+    ].join('\n'),
+  },
+];
 ---
 
 <section class="py-32 md:py-40 px-6">
@@ -15,29 +33,51 @@ const installCommand = 'npx skills add spboyer/sensei';
       Separate portable compliance from host behavior, analyze every resource,
       and compare observed results against a baseline.
     </p>
-    <div class="mt-12 inline-flex items-center bg-dark-gray border border-mid-gray/20 font-mono text-sm">
-      <code id="install-cmd" class="px-5 py-3 text-light-gray select-all">{installCommand}</code>
-      <button
-        id="copy-btn"
-        class="px-4 py-3 border-l border-mid-gray/20 text-mid-gray hover:text-orange-accent transition-colors cursor-pointer"
-        aria-label="Copy install command"
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="0" ry="0"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-      </button>
+    <div class="mt-12">
+      <p class="text-sm text-mid-gray">Install with Git, the only tool the skill needs (personal skills, all projects):</p>
+      <div class="mt-4 space-y-3">
+        {installCommands.map((c) => (
+          <div role="group" aria-labelledby={`hero-${c.id}-label`}>
+            <p id={`hero-${c.id}-label`} class="mb-1 text-xs uppercase tracking-wide text-mid-gray">{c.label}</p>
+            <div class="flex w-fit max-w-full items-stretch bg-dark-gray border border-mid-gray/20 font-mono text-sm">
+              <pre class="min-w-0 overflow-x-auto px-5 py-3 text-light-gray" tabindex="0"><code id={`hero-${c.id}-cmd`} class="select-all">{c.text}</code></pre>
+              <button
+                type="button"
+                data-hero-copy={`hero-${c.id}-cmd`}
+                class="shrink-0 px-4 border-l border-mid-gray/20 text-mid-gray hover:text-orange-accent transition-colors cursor-pointer"
+                aria-label={`Copy ${c.label} install commands`}
+              >
+                <Fragment set:html={copyIcon} />
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+      <p class="mt-4 text-sm text-mid-gray">
+        Project install, pinned release, and the npx alternative are in
+        <a class="text-orange-accent" href="#quick-start">Quick Start</a>.
+      </p>
+      <p class="sr-only" role="status" id="hero-copy-status"></p>
     </div>
   </div>
 </section>
 
 <script>
-  const btn = document.getElementById('copy-btn');
-  const cmd = document.getElementById('install-cmd');
-  if (btn && cmd) {
+  const copyIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="0" ry="0"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+  const checkIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+  const status = document.getElementById('hero-copy-status');
+
+  document.querySelectorAll<HTMLButtonElement>('[data-hero-copy]').forEach((btn) => {
+    const cmd = document.getElementById(btn.dataset.heroCopy ?? '');
+    if (!cmd) return;
     btn.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(cmd.textContent?.trim() ?? '');
-        btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+        btn.innerHTML = checkIcon;
+        if (status) status.textContent = 'Copied to clipboard';
         setTimeout(() => {
-          btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="0" ry="0"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+          btn.innerHTML = copyIcon;
+          if (status) status.textContent = '';
         }, 2000);
       } catch {
         // Fallback: select text
@@ -47,5 +87,5 @@ const installCommand = 'npx skills add spboyer/sensei';
         window.getSelection()?.addRange(range);
       }
     });
-  }
+  });
 </script>

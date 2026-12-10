@@ -96,8 +96,15 @@ Even an evaluator pass does not establish improvement over the baseline.
 ## Install the Right Surface and Version
 
 ```bash
-npx skills add spboyer/sensei
+git clone https://github.com/spboyer/sensei.git "$HOME/.copilot/skills/sensei"
 ```
+
+On PowerShell, use `git clone https://github.com/spboyer/sensei.git "$HOME\.copilot\skills\sensei"`.
+For a project install, run the clone from the project root into `.github/skills/sensei`.
+To pin a release, add `--branch v1.6.3 --depth 1`. Git is the only requirement;
+`npx skills add spboyer/sensei` remains an alternative that fetches the skill from
+GitHub, and the separate `@spboyer/sensei` npm CLI may lag GitHub releases. See the
+[README](../../README.md#install) for details.
 
 Check the [host/location matrix](../../references/portability.md): a shared
 `SKILL.md` does not standardize installation, account sync, permissions, or
