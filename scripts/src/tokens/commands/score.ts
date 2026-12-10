@@ -462,6 +462,12 @@ const ACTION_FORMS = new Set(
   ACTION_VERBS.flatMap(verb => [...actionForms(verb.split(/\s+/)[0])])
 );
 
+const LEAD_ONLY_ACTION_VERBS = ['summarize', 'summarise', 'review'] as const;
+const ACTION_LEAD_FORMS = new Set([
+  ...ACTION_FORMS,
+  ...LEAD_ONLY_ACTION_VERBS.flatMap(verb => [...actionForms(verb)])
+]);
+
 function isActionWord(word: string): boolean {
   const normalized = word.toLowerCase().replace(/[^a-z-]/g, '');
   return ACTION_FORMS.has(normalized);
@@ -472,8 +478,8 @@ function descriptionHasActionLead(text: string): boolean {
     .map(word => word.toLowerCase().replace(/[^a-z-]/g, ''))
     .filter(Boolean);
   if (words.length === 0) return false;
-  if (words[0] === 'first-run' || isActionWord(words[0])) return true;
-  return /^[a-z]+ly$/.test(words[0]) && words.length > 1 && isActionWord(words[1]);
+  if (words[0] === 'first-run' || ACTION_LEAD_FORMS.has(words[0])) return true;
+  return /^[a-z]+ly$/.test(words[0]) && words.length > 1 && ACTION_LEAD_FORMS.has(words[1]);
 }
 
 function descriptionHasBoundedRoleLead(text: string): boolean {
