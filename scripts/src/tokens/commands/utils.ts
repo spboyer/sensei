@@ -2,9 +2,9 @@
  * Shared utility functions for token commands
  */
 
-import { readFileSync, readdirSync, existsSync, realpathSync, statSync, Dirent } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, lstatSync, realpathSync, statSync, Dirent } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
-import type { TokenLimitsConfig } from './types.js';
+import type { TokenLimitsConfig, TokenScanError } from './types.js';
 import {
   DEFAULT_LIMITS,
   EXCLUDED_DIRS,
@@ -22,30 +22,71 @@ export function loadConfig(rootDir: string, explicitConfigPath?: string): TokenL
     ? resolveConfigPath(rootDir, explicitConfigPath)
     : join(rootDir, '.token-limits.json');
 
-  if (existsSync(configPath)) {
-    try {
-      const content = readFileSync(configPath, 'utf-8');
-      const parsed = JSON.parse(content);
-      
-      if (!parsed.defaults || typeof parsed.defaults !== 'object') {
-        throw new Error('Missing or invalid "defaults" field');
-      }
-      
-      return parsed as TokenLimitsConfig;
-    } catch (error) {
-      if (explicitConfigPath) {
-        throw new Error(`Invalid token limits config at ${configPath}: ${getErrorMessage(error)}`);
-      }
-      console.error(`⚠️  Warning: Invalid .token-limits.json (${getErrorMessage(error)}), using defaults`);
-      return DEFAULT_LIMITS;
+  try {
+    const content = readConfigFile(configPath);
+    if (content !== undefined) {
+      const parsed: unknown = JSON.parse(content);
+      if (!isMapping(parsed)) throw new Error('Expected the configuration to be an object');
+      return {
+        ...parsed,
+        defaults: validateLimits(parsed.defaults, 'defaults'),
+        overrides: Object.hasOwn(parsed, 'overrides') ? validateLimits(parsed.overrides, 'overrides') : {}
+      };
     }
+  } catch (error) {
+    throw new Error(`Invalid token limits config at ${configPath}: ${getErrorMessage(error)}`, { cause: error });
   }
 
   if (explicitConfigPath) {
     throw new Error(`Token limits config not found: ${configPath}`);
   }
-  
+
   return DEFAULT_LIMITS;
+}
+
+function readConfigFile(configPath: string): string | undefined {
+  try {
+    return readFileSync(configPath, 'utf-8');
+  } catch (error) {
+    if (getFsErrorCode(error) !== 'ENOENT') throw error;
+
+    // A dangling symlink returns ENOENT on read, but its directory entry still exists.
+    try {
+      lstatSync(configPath);
+    } catch (lookupError) {
+      if (getFsErrorCode(lookupError) === 'ENOENT') return undefined;
+      throw lookupError;
+    }
+    throw error;
+  }
+}
+
+export function getFsErrorCode(error: unknown): string | undefined {
+  return error instanceof Error && 'code' in error && typeof error.code === 'string' ? error.code : undefined;
+}
+
+function isMapping(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function validateLimits(value: unknown, field: 'defaults' | 'overrides'): Record<string, number> {
+  if (!isMapping(value)) throw new Error(`"${field}" must be an object mapping paths to token limits`);
+
+  return Object.fromEntries(Object.entries(value).map(([key, limit]) => {
+    const entry = `${field}[${JSON.stringify(key)}]`;
+    if (key.length === 0) throw new Error(`${entry} must have a non-empty key`);
+    if (typeof limit !== 'number' || !Number.isFinite(limit) || limit < 0) {
+      throw new Error(`${entry} must be a finite, non-negative number`);
+    }
+    if (field === 'defaults') {
+      try {
+        createPatternMatcher(key);
+      } catch (error) {
+        throw new Error(`${entry}: ${getErrorMessage(error)}`, { cause: error });
+      }
+    }
+    return [key, limit];
+  }));
 }
 
 function resolveConfigPath(rootDir: string, configPath: string): string {
@@ -69,21 +110,27 @@ function isOutsideRoot(rootDir: string, fullPath: string): boolean {
 }
 
 export function resolvePathFromRoot(rootDir: string, inputPath: string): string {
-  const fullPath = isAbsolute(inputPath) ? resolve(inputPath) : resolve(rootDir, inputPath);
+  const fullPath = resolveLexicalPathFromRoot(rootDir, inputPath);
+  if (existsSync(fullPath)) {
+    assertRealPathWithinRoot(rootDir, fullPath, inputPath);
+  }
+  return fullPath;
+}
 
+export function resolveLexicalPathFromRoot(rootDir: string, inputPath: string): string {
+  const fullPath = isAbsolute(inputPath) ? resolve(inputPath) : resolve(rootDir, inputPath);
   if (isOutsideRoot(rootDir, fullPath)) {
     throw new Error(`Path is outside the configured root: ${inputPath}`);
   }
-
-  if (existsSync(fullPath)) {
-    const realRootDir = realpathSync.native(rootDir);
-    const realFullPath = realpathSync.native(fullPath);
-    if (isOutsideRoot(realRootDir, realFullPath)) {
-      throw new Error(`Path is outside the configured root: ${inputPath}`);
-    }
-  }
-
   return fullPath;
+}
+
+export function assertRealPathWithinRoot(rootDir: string, fullPath: string, inputPath: string): void {
+  const realRootDir = realpathSync.native(rootDir);
+  const realFullPath = realpathSync.native(fullPath);
+  if (isOutsideRoot(realRootDir, realFullPath)) {
+    throw new Error(`Path is outside the configured root: ${inputPath}`);
+  }
 }
 /**
  * Calculates specificity score for a glob pattern.
@@ -104,13 +151,6 @@ function getPatternSpecificity(pattern: string): number {
   score += pattern.length;
   
   return score;
-}
-
-/**
- * Determines the token limit and matching pattern for a given file.
- */
-export function getLimitForFile(filePath: string, config: TokenLimitsConfig, rootDir: string): { limit: number; pattern: string } {
-  return createLimitResolver(config)(filePath);
 }
 
 interface CompiledDefault {
@@ -160,31 +200,36 @@ function createPatternMatcher(pattern: string): (filePath: string) => boolean {
 /**
  * Recursively finds all markdown files in a directory.
  */
-export function findMarkdownFiles(dir: string, files: string[] = []): string[] {
-  let entries: Dirent[];
-  
-  try {
-    entries = readdirSync(dir, { withFileTypes: true });
-  } catch (error) {
-    if (process.env.DEBUG) {
-      console.error(`Failed to read directory ${dir}: ${getErrorMessage(error)}`);
+export function findMarkdownFiles(dir: string, onDirectoryError: (issue: TokenScanError) => void): string[] {
+  const files: string[] = [];
+
+  function walk(directory: string): void {
+    let entries: Dirent[];
+    try {
+      entries = readdirSync(directory, { withFileTypes: true });
+    } catch (error) {
+      onDirectoryError({ stage: 'discovery', path: directory, message: getErrorMessage(error) });
+      return;
     }
-    return files;
-  }
-  
-  for (const entry of entries) {
-    const fullPath = join(dir, entry.name);
-    
-    if (entry.isDirectory()) {
-      const dirName = entry.name;
-      const isExcluded = EXCLUDED_DIRS.some(excluded => excluded === dirName);
-      if (!isExcluded) {
-        findMarkdownFiles(fullPath, files);
+
+    for (const entry of entries) {
+      const fullPath = join(directory, entry.name);
+      if (entry.isDirectory()) {
+        if (!EXCLUDED_DIRS.some(excluded => excluded === entry.name)) {
+          walk(fullPath);
+        }
+      } else if (isMarkdownFile(entry.name)) {
+        files.push(fullPath);
       }
-    } else if (isMarkdownFile(entry.name)) {
-      files.push(fullPath);
     }
   }
-  
+
+  walk(dir);
   return files;
+}
+
+export function reportDiscoveryErrorWhenDebug(issue: TokenScanError): void {
+  if (process.env.DEBUG) {
+    console.error(`Failed to read directory ${issue.path}: ${issue.message}`);
+  }
 }

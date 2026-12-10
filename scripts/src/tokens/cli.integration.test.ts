@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { tmpdir } from 'node:os';
 import { execFileSync, spawnSync } from 'node:child_process';
+
+const REGRESSION_TIMEOUT_MS = 60_000;
 
 function runCli(args: string[], cwd: string): string {
   return execFileSync(process.execPath, ['--import', 'tsx', 'src/tokens/cli.ts', ...args], {
@@ -11,7 +12,7 @@ function runCli(args: string[], cwd: string): string {
   });
 }
 
-function spawnCli(args: string[], cwd: string): ReturnType<typeof spawnSync> {
+function spawnCli(args: string[], cwd: string) {
   return spawnSync(process.execPath, ['--import', 'tsx', 'src/tokens/cli.ts', ...args], {
     cwd,
     encoding: 'utf-8'
@@ -22,7 +23,7 @@ describe('Sensei CLI integration', () => {
   let tempDir: string;
 
   beforeEach(() => {
-    tempDir = mkdtempSync(join(tmpdir(), 'sensei-cli-'));
+    tempDir = mkdtempSync(join(process.cwd(), '.sensei-cli-'));
     writeFileSync(join(tempDir, 'SKILL.md'), `---
 name: external-skill
 description: "Analyze external skills. WHEN: \\"external skill\\", \\"skill validation\\", \\"sensei check\\"."
@@ -115,10 +116,11 @@ Analyze external skills.
   });
 
   it('rejects positional paths outside --root', () => {
-    const result = spawnCli(['check', '--root', tempDir, '../outside.md'], process.cwd());
+    const result = spawnCli(['check', '--root', tempDir, '--format=json', '../outside.md'], process.cwd());
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('outside the configured root');
+    expect(result.stdout).toBe('');
   });
 
   it.each(['count', 'check', 'suggest'])('rejects missing explicit paths for %s', command => {
@@ -136,5 +138,70 @@ Analyze external skills.
 
     expect(result.status).toBe(0);
     expect(result.stderr).toBe('');
+  });
+
+  it.each([false, true])('applies defaults-only limits (explicit config: %s)', { timeout: REGRESSION_TIMEOUT_MS }, explicit => {
+    const configArgs = explicit ? ['--config', 'limits.json'] : [];
+    writeFileSync(join(tempDir, explicit ? 'limits.json' : '.token-limits.json'), '{"defaults":{"SKILL.md":1}}');
+    const args = ['--root', tempDir, '--format=json', ...configArgs, 'SKILL.md'];
+
+    for (const strict of [false, true]) {
+      const result = spawnCli(['check', ...args, ...(strict ? ['--strict'] : [])], process.cwd());
+      expect(result.stderr).toBe('');
+      expect(result.status).toBe(strict ? 1 : 0);
+      expect(JSON.parse(result.stdout)).toMatchObject({
+        complete: true, errors: [], totalFiles: 1, exceededCount: 1,
+        results: [{ file: 'SKILL.md', limit: 1, pattern: 'SKILL.md', exceeded: true }]
+      });
+    }
+
+    const result = spawnCli(['suggest', ...args, '--min-savings=0'], process.cwd());
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe('');
+    expect(JSON.parse(result.stdout).analyses).toEqual([
+      expect.objectContaining({
+        file: 'SKILL.md',
+        suggestions: expect.arrayContaining([expect.objectContaining({ issue: expect.stringMatching(/File exceeds token limit \(\d+\/1\)/) })])
+      })
+    ]);
+  });
+
+  it.each([
+    ['check', false, false, '{invalid', /JSON/],
+    ['check', false, true, '{invalid', /JSON/],
+    ['check', true, true, '{invalid', /JSON/],
+    ['check', true, false, '{"defaults":{},"overrides":[]}', /overrides/],
+    ['suggest', false, false, '{"defaults":[]}', /defaults/],
+    ['suggest', true, false, '{"defaults":{},"overrides":null}', /overrides/]
+  ] as const)('rejects invalid config for %s (explicit: %s, strict: %s)', { timeout: REGRESSION_TIMEOUT_MS }, (command, explicit, strict, content, cause) => {
+    const name = explicit ? 'limits.json' : '.token-limits.json';
+    const configPath = join(tempDir, name);
+    writeFileSync(configPath, content);
+    const result = spawnCli([
+      command, '--root', tempDir, '--format=json', 'SKILL.md',
+      ...(explicit ? ['--config', name] : []), ...(strict ? ['--strict'] : [])
+    ], process.cwd());
+    expect(result.stderr).toContain(`Invalid token limits config at ${configPath}:`);
+    expect(result.stderr).toMatch(cause);
+    expect(result.status).toBe(1);
+    expect(result.stdout).toBe('');
+  });
+
+  it('uses built-ins only for absent auto config and preserves empty suggestion reports', { timeout: REGRESSION_TIMEOUT_MS }, () => {
+    const args = ['--root', tempDir, '--format=json', 'SKILL.md'];
+    const result = spawnCli(['check', ...args, '--strict'], process.cwd());
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+    expect(JSON.parse(result.stdout).results[0]).toMatchObject({ file: 'SKILL.md', limit: 500, exceeded: false });
+
+    const missing = spawnCli(['check', ...args, '--config', 'missing.json'], process.cwd());
+    expect(missing.status).toBe(1);
+    expect(missing.stdout).toBe('');
+    expect(missing.stderr).toContain(`Token limits config not found: ${join(tempDir, 'missing.json')}`);
+
+    const suggestions = spawnCli(['suggest', ...args], process.cwd());
+    expect(suggestions.status).toBe(0);
+    expect(suggestions.stderr).toBe('');
+    expect(JSON.parse(suggestions.stdout)).toMatchObject({ analyses: [], totalPotentialSavings: 0 });
   });
 });

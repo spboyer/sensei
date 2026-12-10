@@ -188,6 +188,10 @@ sensei check --root . --config .token-limits.json --strict
 `.sensei.json` enables repo policy. The release page also includes the committed
 source bundle, provenance JSON, and checksum manifests.
 
+Invalid limits or an incomplete check fail even without `--strict`. See
+[token limits configuration](references/configuration.md#token-limits) for
+fallback behavior and how JSON reports indicate incomplete scans.
+
 #### GitHub Action
 
 ```yaml
