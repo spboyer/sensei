@@ -308,6 +308,10 @@ analyzer, stronger behavioral evaluation, and Aspire pilot described here.
 GitHub is the authoritative release channel. Each release includes a compiled
 CLI tarball, source archive, provenance JSON, and checksums. npm is optional and
 may remain behind until its trusted-publisher binding is configured.
+The npm publish workflow checks out and verifies the selected release tag and
+its package version before building, using Node 22.14.0 and npm 11.5.1.
+Run `node --test .github/scripts/publish-workflow.test.mjs` for its
+non-publishing regression checks.
 
 [GitHub Release assets](references/distribution.md) include
 `spboyer-sensei-<version>.tgz`, `sensei.tar.gz`, `source.json`, `SHA256SUMS`,

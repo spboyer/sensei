@@ -20,42 +20,71 @@ concurrency:
 
 jobs:
   publish:
-    if: startsWith(github.event.release.tag_name || inputs.tag, 'v')
     runs-on: ubuntu-latest
-    env:
-      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
+      - name: Select release tag
+        id: select
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          case "$EVENT_NAME" in
+            release) tag="$RELEASE_TAG" ;;
+            workflow_dispatch) tag="$INPUT_TAG" ;;
+            *) echo "Unsupported event: $EVENT_NAME" >&2; exit 1 ;;
+          esac
+
+          if [[ ! "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)(\.(0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]] ||
+             ! git check-ref-format "refs/tags/$tag"; then
+            echo "Invalid release tag: $tag" >&2
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "ref=refs/tags/$tag" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.release.tag_name || github.ref }}
+          ref: ${{ steps.select.outputs.ref }}
+
+      - name: Verify tag matches checkout and package version
+        id: package
+        env:
+          TAG: ${{ steps.select.outputs.tag }}
+        run: |
+          ref="refs/tags/$TAG"
+          git fetch --force --no-tags origin "+$ref:$ref"
+          tag_commit=$(git rev-parse --verify "$ref^{commit}")
+          head_commit=$(git rev-parse --verify HEAD)
+          if [[ "$tag_commit" != "$head_commit" ]]; then
+            echo "Checkout HEAD does not match tag $TAG" >&2
+            exit 1
+          fi
+
+          package_name=$(node -p "require('./package.json').name")
+          package_version=$(node -p "require('./package.json').version")
+          tag_version="${TAG#v}"
+          if [[ "$package_version" != "$tag_version" ]]; then
+            echo "Tag $TAG does not match package.json version $package_version" >&2
+            exit 1
+          fi
+          echo "name=$package_name" >> "$GITHUB_OUTPUT"
+          echo "version=$package_version" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 22.14.0
           registry-url: https://registry.npmjs.org
           cache: npm
           cache-dependency-path: scripts/package-lock.json
 
       - name: Use npm with trusted publishing support
-        run: npm install --global npm@latest
+        run: |
+          npm install --global npm@11.5.1
+          test "$(npm --version)" = "11.5.1"
 
       - name: Install dependencies
         run: npm ci --prefix scripts
-
-      - name: Verify tag matches package version
-        id: package
-        run: |
-          package_name=$(node -p "require('./package.json').name")
-          package_version=$(node -p "require('./package.json').version")
-          tag_version="${RELEASE_TAG#v}"
-
-          if [[ "$package_version" != "$tag_version" ]]; then
-            echo "Tag $RELEASE_TAG does not match package.json version $package_version" >&2
-            exit 1
-          fi
-
-          echo "name=$package_name" >> "$GITHUB_OUTPUT"
-          echo "version=$package_version" >> "$GITHUB_OUTPUT"
 
       - name: Verify package
         run: npm run build && npm test

@@ -134,7 +134,7 @@ describe('package integration metadata', () => {
   it('publishes through GitHub OIDC instead of a long-lived npm token', () => {
     const workflow = readFileSync('../.github/workflows/publish.yml', 'utf-8');
     expect(workflow).toContain('id-token: write');
-    expect(workflow).toContain('npm install --global npm@latest');
+    expect(workflow).toContain('npm install --global npm@11.5.1');
     expect(workflow).not.toContain('NPM_TOKEN');
     expect(workflow).not.toContain('NODE_AUTH_TOKEN');
   });

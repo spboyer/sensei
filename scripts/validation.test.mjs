@@ -17,6 +17,7 @@ const contracts = [
   'scripts/validation.test.mjs',
   'scripts/package-skill.test.mjs',
   '.github/scripts/squad-main-guard.test.mjs',
+  '.github/scripts/publish-workflow.test.mjs',
 ];
 
 for (const scenario of [
