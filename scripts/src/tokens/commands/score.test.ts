@@ -225,6 +225,16 @@ describe('checkProceduralContent', () => {
     expect(result.message).toContain('declarative');
   });
 
+  it.each([
+    'Editorial service: we review the feedback.',
+    'Editorial service: we summarize the feedback.',
+    'Editorial service: we summarise the feedback.'
+  ])('does not count lead-only verbs as procedural action: %s', description => {
+    const result = checkProceduralContent(description);
+    expect(result.status).toBe('warning');
+    expect(result.message).toContain('declarative');
+  });
+
   it('returns ok for mixed content with some procedural elements', () => {
     const desc = 'A utility for working with files. First, extract the data, then transform it.';
     const result = checkProceduralContent(desc);
@@ -380,6 +390,23 @@ describe('checkCrossModelDensity', () => {
     '**WORKFLOW SKILL** - Quickly deploy services.',
     '**WORKFLOW SKILL** - Running diagnostics.'
   ])('recognizes Aspire action leads: %s', description => {
+    const lead = checkCrossModelDensity(description)
+      .find(check => check.name === 'cross-model-lead-verb');
+    expect(lead?.status).toBe('ok');
+  });
+
+  it.each([
+    'Summarize meeting notes.',
+    '**ANALYSIS SKILL** - Summarizes meeting notes.',
+    '**ANALYSIS SKILL** - Summarises meeting notes.',
+    '**ANALYSIS SKILL** - Summarising meeting notes.',
+    '**ANALYSIS SKILL** - Summarizing meeting notes.',
+    '**ANALYSIS SKILL** - Reviews editorial feedback.',
+    'Review editorial feedback.',
+    '**ANALYSIS SKILL** - Reviewing editorial feedback.',
+    '**ANALYSIS SKILL** - Quickly reviews editorial feedback.',
+    '**ANALYSIS SKILL** - Editorial assistant. Summarises meeting notes.'
+  ])('recognizes summary and review action leads: %s', description => {
     const lead = checkCrossModelDensity(description)
       .find(check => check.name === 'cross-model-lead-verb');
     expect(lead?.status).toBe('ok');
