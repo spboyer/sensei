@@ -2,7 +2,41 @@
 
 ## Unreleased
 
-No unreleased changes.
+### Fixes
+
+- Reject invalid explicit and auto-discovered token-limit configs while
+  supporting defaults-only configs. Discovery and read failures add `complete`
+  and `errors` JSON fields and exit nonzero even without `--strict` (#114;
+  closes #84, #86, #93).
+- Recognize `summarize`, `summarise`, and `review` as action leads (#117;
+  closes #76).
+- Stop counting `DO NOT USE FOR:` as a positive `USE FOR:` trigger in the GEPA
+  score-only evaluator (#113; closes #87).
+
+### Documentation
+
+- Lead with GitHub and Git installation paths in the README and docs site,
+  including pinned `v1.6.3` installs and source CLI instructions (#111).
+
+### Release and packaging
+
+- Validate and publish only the selected tag's exact commit using pinned Node
+  22.14.0 and npm 11.5.1 (#116; closes #91).
+- Test the packed npm tarball in an isolated offline consumer, exercising the
+  installed `sensei` launcher and a damaged-launcher negative case (#118;
+  #96).
+
+### Contributor tooling and governance
+
+- Establish `npm run validate` as the canonical gate and wire it into Squad CI,
+  preview validation, and release workflows (#63, #64).
+- Suppress expected Git stderr in packaging tests while retaining diagnostics
+  for actual errors (#82).
+- Build preview docs with the maintained Astro site and verify generated script,
+  stylesheet, and modulepreload URLs use the `/sensei/` base and exist in the
+  artifact (#110; #90).
+- Upgrade Squad to 2.0, rebalance roles, and require independent reviews using
+  the model policy (#106).
 
 ## 1.6.3 - 2026-11-13
 

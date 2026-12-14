@@ -19,7 +19,13 @@ const contracts = [
   'scripts/packed-consumer.test.mjs',
   '.github/scripts/squad-main-guard.test.mjs',
   '.github/scripts/publish-workflow.test.mjs',
+  '.github/scripts/verify-docs-dist.test.mjs',
 ];
+
+test('validation contract inventory matches package.json', () => {
+  assert.equal(contractArgs[0], 'scripts/validate-contracts.mjs', 'package.json validate must invoke the contract runner');
+  assert.deepEqual(contractArgs.slice(1), contracts, 'package.json validate contracts must match the test inventory');
+});
 
 for (const scenario of [
   { name: 'registered tests', content: "import { test } from 'node:test'; test('passes', () => {});", status: 0 },

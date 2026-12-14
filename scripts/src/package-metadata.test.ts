@@ -124,6 +124,13 @@ describe('package integration metadata', () => {
       expect(steps.some((step) =>
         step.uses?.startsWith('actions/upload-pages-artifact@') && step.with?.path === 'docs/dist'
       ), file).toBe(true);
+      if (file === 'squad-docs.yml') {
+        const base = readFileSync('../docs/astro.config.mjs', 'utf-8').match(/base:\s*'([^']+)'/)?.[1];
+        expect(base).toBe('/sensei');
+        expect(steps.some((step) =>
+          step.run === `node .github/scripts/verify-docs-dist.mjs docs/dist ${base}`
+        )).toBe(true);
+      }
       expect(workflow, file).not.toMatch(/docs\/build\.js|markdown-it|_site/);
     }
 
