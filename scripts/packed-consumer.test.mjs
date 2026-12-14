@@ -203,10 +203,17 @@ test('packed npm artifact works as an isolated offline consumer', () => {
       writeFileSync(join(skill, 'SKILL.md'), content);
       const installed = join(consumer, 'node_modules', ...manifest.name.split('/'));
       const cli = join(installed, manifest.bin.sensei);
-      assert.ok(existsSync(join(consumer, 'node_modules', '.bin', process.platform === 'win32' ? 'sensei.cmd' : 'sensei')));
+      const launcher = join(consumer, 'node_modules', '.bin', process.platform === 'win32' ? 'sensei.cmd' : 'sensei');
+      assert.ok(existsSync(launcher));
       assert.ok(realpathSync(cli).startsWith(realpathSync(installed) + '\\') ||
         realpathSync(cli).startsWith(realpathSync(installed) + '/'), 'CLI resolved outside consumer package');
-      const invoke = (...args) => run(process.execPath, [cli, ...args], consumer, env);
+      if (process.platform === 'win32') {
+        assert.ok(readFileSync(launcher, 'utf8').includes(manifest.bin.sensei.replaceAll('/', '\\')),
+          'Windows launcher does not reference the package bin target');
+      } else {
+        assert.equal(realpathSync(launcher), realpathSync(cli));
+      }
+      const invoke = (...args) => npm(['exec', '--offline', '--no', '--', 'sensei', ...args], consumer, env);
       const json = (...args) => JSON.parse(successful(invoke(...args, '--format=json')));
       const count = json('count', 'example-skill');
       assert.equal(count.totalFiles, 1);
@@ -227,6 +234,21 @@ test('packed npm artifact works as an isolated offline consumer', () => {
       const invalid = invoke('count', 'missing-skill');
       assert.notEqual(invalid.status, 0);
       assert.match(invalid.stderr, /Path not found: missing-skill/);
+
+      if (process.platform === 'win32') {
+        const original = readFileSync(launcher, 'utf8');
+        const target = manifest.bin.sensei.replaceAll('/', '\\');
+        assert.ok(original.includes(target));
+        writeFileSync(launcher, original.replaceAll(target, 'nonexistent-sensei-target.js'));
+      } else {
+        const target = realpathSync(launcher);
+        const original = readFileSync(target, 'utf8');
+        assert.ok(original.startsWith('#!/usr/bin/env node'));
+        writeFileSync(target, original.replace('#!/usr/bin/env node', '#!/nonexistent/sensei-node'));
+      }
+      const damaged = invoke('count', 'example-skill', '--format=json');
+      assert.notEqual(damaged.status, 0, 'damaged launcher unexpectedly succeeded');
+      assert.doesNotMatch(damaged.stdout, /"totalFiles"/);
 
       const probe = `
         import assert from 'node:assert/strict';

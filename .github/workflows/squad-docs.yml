@@ -36,9 +36,7 @@ jobs:
         run: cd docs && npm run build
 
       - name: Verify docs site
-        run: |
-          test -f docs/dist/index.html
-          grep -q '/sensei/' docs/dist/index.html
+        run: node .github/scripts/verify-docs-dist.mjs docs/dist /sensei
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
