@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+No unreleased changes.
+
+## 1.6.4 - 2026-12-14
+
 ### Fixes
 
 - Reject invalid explicit and auto-discovered token-limit configs while

@@ -102,14 +102,14 @@ New-Item -ItemType Directory -Force ".github\skills" | Out-Null
 git clone https://github.com/spboyer/sensei.git ".github\skills\sensei"
 ```
 
-**Pinned release** (add `--branch v1.6.3 --depth 1` to either command):
+**Pinned release** (add `--branch v1.6.4 --depth 1` to either command):
 
 ```bash
-git clone --branch v1.6.3 --depth 1 https://github.com/spboyer/sensei.git "$HOME/.copilot/skills/sensei"
+git clone --branch v1.6.4 --depth 1 https://github.com/spboyer/sensei.git "$HOME/.copilot/skills/sensei"
 ```
 
 ```powershell
-git clone --branch v1.6.3 --depth 1 https://github.com/spboyer/sensei.git "$HOME\.copilot\skills\sensei"
+git clone --branch v1.6.4 --depth 1 https://github.com/spboyer/sensei.git "$HOME\.copilot\skills\sensei"
 ```
 
 **Alternative:** `npx skills add spboyer/sensei`. This npm-hosted installer fetches
@@ -175,7 +175,7 @@ an optional channel and may lag.
 #### CLI from a GitHub Release
 
 ```powershell
-$package = 'https://github.com/spboyer/sensei/releases/download/v1.6.3/spboyer-sensei-1.6.3.tgz'
+$package = 'https://github.com/spboyer/sensei/releases/download/v1.6.4/spboyer-sensei-1.6.4.tgz'
 npm install --global $package
 sensei score .
 sensei score . --profile=copilot
@@ -197,7 +197,7 @@ fallback behavior and how JSON reports indicate incomplete scans.
 ```yaml
 steps:
   - uses: actions/checkout@v4
-  - uses: spboyer/sensei@v1.6.3
+  - uses: spboyer/sensei@v1.6.4
     with:
       command: check
       root: .
@@ -302,7 +302,7 @@ keyword/proxy fitness; it does not observe whether a host loaded a skill.
 
 ## Distribution and Release Status
 
-Version **1.6.3** contains the evidence profiles, calibrated authoring checks,
+Version **1.6.4** contains the evidence profiles, calibrated authoring checks,
 host profiles, repository
 analyzer, stronger behavioral evaluation, and Aspire pilot described here.
 GitHub is the authoritative release channel. Each release includes a compiled
@@ -362,7 +362,7 @@ Run sensei on my-skill-name
 For CLI use without npm registry publication:
 
 ```bash
-npm install --global https://github.com/spboyer/sensei/releases/download/v1.6.3/spboyer-sensei-1.6.3.tgz
+npm install --global https://github.com/spboyer/sensei/releases/download/v1.6.4/spboyer-sensei-1.6.4.tgz
 sensei check .
 ```
 
