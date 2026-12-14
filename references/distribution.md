@@ -1,12 +1,81 @@
 # Skill Distribution
 
+GitHub is the primary distribution channel; npm is optional. The primary Copilot
+CLI install is a plugin from this repository's GitHub marketplace. It carries the
+skill and references only; the `sensei` engine is a separate, verified GitHub
+Release install.
+
+## Copilot CLI Plugin
+
+Register this repository as a marketplace, then install the plugin from it:
+
+```bash
+copilot plugin marketplace add spboyer/sensei
+copilot plugin install sensei@sensei
+```
+
+Confirm discovery with `copilot plugin list` and `copilot skill list`, then ask
+Copilot to "run sensei on my-skill-name". To remove the plugin:
+
+```bash
+copilot plugin uninstall sensei@sensei
+```
+
+Unregistering the marketplace is separate and optional; after uninstalling the
+plugin, run `copilot plugin marketplace remove sensei`. Updates and other lifecycle
+commands are in the
+[Copilot CLI plugin reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-plugin-reference).
+
+Installing the plugin needs neither Node.js nor npm and never installs the
+engine. CLI-backed steps (`sensei score`, `analyze`, `check`) need the separately
+installed `sensei` executable on `PATH`. If `command -v sensei` (PowerShell:
+`Get-Command sensei`) finds nothing, stop those steps and install the engine
+below; do not substitute `npx` or a Sensei checkout.
+
+**Duplicate skills:** Copilot resolves skills by `name`, first found wins. A
+personal or project skill named `sensei` (a Git checkout in `~/.copilot/skills`
+or `.github/skills`, or an `npx skills add` copy) can shadow the plugin's copy,
+which is then silently ignored. `copilot skill list --json` reports each skill's
+`source` and `path`. Sensei never deletes or overwrites those files; remove or
+rename the other copy yourself if you want the plugin's.
+
+## Install the Sensei Engine
+
+Real `score`, `analyze`, and `check` runs need Node.js (22.x from 22.12.0, 24.x,
+or 26.0.0+) and the compiled CLI from a versioned GitHub Release. Download the
+package and `RELEASE-SHA256SUMS`, verify, then install the local file:
+
+```bash
+base=https://github.com/spboyer/sensei/releases/download/v1.6.4
+curl -fsSLO "$base/spboyer-sensei-1.6.4.tgz"
+curl -fsSLO "$base/RELEASE-SHA256SUMS"
+grep ' spboyer-sensei-1.6.4.tgz$' RELEASE-SHA256SUMS | sha256sum --check &&
+  npm install --global ./spboyer-sensei-1.6.4.tgz
+```
+
+```powershell
+$base = 'https://github.com/spboyer/sensei/releases/download/v1.6.4'
+Invoke-WebRequest "$base/spboyer-sensei-1.6.4.tgz" -OutFile spboyer-sensei-1.6.4.tgz
+Invoke-WebRequest "$base/RELEASE-SHA256SUMS" -OutFile RELEASE-SHA256SUMS
+$expected = ((Select-String -Path RELEASE-SHA256SUMS -Pattern 'spboyer-sensei-1\.6\.4\.tgz$').Line -split '\s+')[0]
+if ((Get-FileHash spboyer-sensei-1.6.4.tgz -Algorithm SHA256).Hash -eq $expected) { npm install --global .\spboyer-sensei-1.6.4.tgz } else { Write-Error 'Checksum mismatch; not installing.' }
+```
+
+Here npm only installs the downloaded tarball; this is not an npm registry
+install of Sensei, though npm may still resolve its dependencies from your
+registry. The checksum is an integrity check from the same release, not a signed
+attestation. For another release, change the tag and version. The one-line URL
+form without a checksum check is under [GitHub Release Assets](#github-release-assets).
+
+## Source Bundles
+
 The [Package Sensei skill workflow](../.github/workflows/package-skill.yml) checks
 the distribution contract on pull requests and publishes an Actions artifact
 after payload changes reach `main`. The release workflow also attaches compiled
 and source artifacts to each GitHub Release. It uses
 only `contents: read`; it does not push to another repository, create PRs, or
-require a custom secret. GitHub is the primary distribution channel; npm is
-optional. In an installed bundle, repository workflow files are intentionally absent;
+require a custom secret. In an installed bundle, repository workflow files are
+intentionally absent;
 see the [source workflow](https://github.com/spboyer/sensei/blob/main/.github/workflows/package-skill.yml).
 
 ## Bundle Contract
@@ -50,7 +119,8 @@ Each release includes:
 | `SHA256SUMS` | Source archive checksum |
 | `RELEASE-SHA256SUMS` | Checksums for the compiled package and release metadata |
 
-Install the CLI without npm registry publication:
+Install the CLI without npm registry publication. This one-line form skips the
+checksum check described in [Install the Sensei Engine](#install-the-sensei-engine):
 
 ```bash
 npm install --global \
@@ -61,6 +131,16 @@ By default, the composite Action does not download the npm package. The pinned
 Action ref selects the code; the Action restores `scripts/package-lock.json`
 and runs the checked-out CLI source. An explicitly supplied deprecated
 `package-version` continues to use npm for compatibility.
+
+## Plugin Packaging
+
+The plugin is generated, not hand-written. Root `SKILL.md` and the explicitly
+listed `references/` files are the authoring inputs. After editing them, run
+`node scripts/generate-copilot-plugin.mjs` to regenerate the committed plugin and
+`node scripts/generate-copilot-plugin.mjs --check` to verify it. Never hand-edit
+the generated plugin directory. This guide is also an input: the generator
+rewrites its known repository-only links, and new local resources need an allowlist
+update.
 
 ## Pull-based Dotfiles Integration
 

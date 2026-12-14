@@ -112,6 +112,46 @@ const installSections = [
     ],
   },
 ];
+const pluginSections = [
+  {
+    id: 'plugin',
+    title: 'Add the marketplace, then install',
+    blocks: [
+      {
+        id: 'cmd',
+        label: 'Bash or PowerShell',
+        text: lines(
+          'copilot plugin marketplace add spboyer/sensei',
+          'copilot plugin install sensei@sensei',
+        ),
+      },
+    ],
+  },
+  {
+    id: 'engine',
+    title: 'The sensei CLI is a separate install',
+    note: 'The plugin installs the skill only. It does not install, update, or bundle the sensei CLI. Install the compiled CLI separately from a GitHub Release, then run it from your project.',
+    link: {
+      href: 'https://github.com/spboyer/sensei/blob/main/references/distribution.md#github-release-assets',
+      text: 'GitHub Release assets and install guidance →',
+    },
+    blocks: [],
+  },
+];
+const installGroups = [
+  {
+    id: 'plugin',
+    title: 'Install the Copilot CLI plugin',
+    intro: 'This repository hosts its own plugin marketplace. Add it once, then install the <code class="text-light-gray">sensei</code> plugin from it.',
+    sections: pluginSections,
+  },
+  {
+    id: 'git',
+    title: 'Fallback: install with Git',
+    intro: 'Use a plain clone when you prefer it to the plugin. Git is all the skill needs to install: no Node.js, npm, or published Sensei package. Copilot discovers it because the clone directory is <code class="text-light-gray">sensei</code> inside a skills folder. <code class="text-light-gray">git clone</code> refuses a non-empty destination, so an existing install is never overwritten.',
+    sections: installSections,
+  },
+];
 const examples = [
   {
     command: 'Run sensei on my-skill-name',
@@ -146,7 +186,7 @@ const examples = [
       Quick Start
     </h2>
     <p class="mt-4 text-mid-gray text-lg max-w-2xl">
-      Install it as a skill with Git, install the CLI from GitHub Releases, or pin the GitHub Action.
+      Install it as a Copilot CLI plugin (or with Git), install the CLI from GitHub Releases, or pin the GitHub Action.
     </p>
     <p class="mt-4 text-mid-gray max-w-2xl">
       Version 1.6.4 includes calibrated authoring checks, evidence profiles,
@@ -164,46 +204,50 @@ const examples = [
       Local personal skills are not automatically available in cloud sessions.
       Static scoring is not observed activation or a security audit.
     </p>
-    <div class="mt-12 max-w-2xl text-mid-gray">
-      <h3 class="text-lg font-semibold text-light-gray">Install with Git</h3>
-      <p class="mt-2 leading-relaxed">
-        Git is all the skill needs: no Node.js, npm, or published Sensei package.
-        Copilot discovers it because the clone directory is <code class="text-light-gray">sensei</code>
-        inside a skills folder. <code class="text-light-gray">git clone</code> refuses a non-empty
-        destination, so an existing install is never overwritten.
-      </p>
-    </div>
-    <div class="mt-8 space-y-8">
-      {installSections.map((s) => {
-        const Wrapper = s.collapsed ? 'details' : 'div';
-        return (
-          <Wrapper class={s.collapsed ? 'border border-mid-gray/20 bg-dark-gray/40 px-5 py-4' : undefined}>
-            {s.collapsed ? (
-              <summary class="cursor-pointer font-semibold text-light-gray">{s.title}</summary>
-            ) : (
-              <h4 class="font-semibold text-light-gray">{s.title}</h4>
-            )}
-            {s.note && <p class="mt-2 max-w-2xl text-sm leading-relaxed text-mid-gray">{s.note}</p>}
-            {s.blocks.map((b) => (
-              <div role="group" aria-labelledby={`qs-${s.id}-${b.id}-label`} class="mt-3">
-                <p id={`qs-${s.id}-${b.id}-label`} class="mb-1 text-xs uppercase tracking-wide text-mid-gray">{b.label}</p>
-                <div class="flex w-fit max-w-full items-stretch bg-dark-gray border border-mid-gray/20 font-mono text-sm">
-                  <pre class="min-w-0 overflow-x-auto px-5 py-3 text-light-gray" tabindex="0"><code id={`qs-${s.id}-${b.id}-cmd`} class="select-all">{b.text}</code></pre>
-                  <button
-                    type="button"
-                    data-qs-copy={`qs-${s.id}-${b.id}-cmd`}
-                    class="shrink-0 px-4 border-l border-mid-gray/20 text-mid-gray hover:text-orange-accent transition-colors cursor-pointer"
-                    aria-label={`Copy ${s.title}: ${b.label}`}
-                  >
-                    <Fragment set:html={copyIcon} />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </Wrapper>
-        );
-      })}
-    </div>
+    {installGroups.map((g) => (
+      <div class="mt-12">
+        <div class="max-w-2xl text-mid-gray">
+          <h3 class="text-lg font-semibold text-light-gray">{g.title}</h3>
+          <p class="mt-2 leading-relaxed" set:html={g.intro} />
+        </div>
+        <div class="mt-8 space-y-8">
+          {g.sections.map((s) => {
+            const Wrapper = s.collapsed ? 'details' : 'div';
+            return (
+              <Wrapper class={s.collapsed ? 'border border-mid-gray/20 bg-dark-gray/40 px-5 py-4' : undefined}>
+                {s.collapsed ? (
+                  <summary class="cursor-pointer font-semibold text-light-gray">{s.title}</summary>
+                ) : (
+                  <h4 class="font-semibold text-light-gray">{s.title}</h4>
+                )}
+                {s.note && <p class="mt-2 max-w-2xl text-sm leading-relaxed text-mid-gray">{s.note}</p>}
+                {s.link && (
+                  <p class="mt-2 text-sm">
+                    <a class="text-orange-accent" href={s.link.href} target="_blank" rel="noopener noreferrer">{s.link.text}</a>
+                  </p>
+                )}
+                {s.blocks.map((b) => (
+                  <div role="group" aria-labelledby={`qs-${s.id}-${b.id}-label`} class="mt-3">
+                    <p id={`qs-${s.id}-${b.id}-label`} class="mb-1 text-xs uppercase tracking-wide text-mid-gray">{b.label}</p>
+                    <div class="flex w-fit max-w-full items-stretch bg-dark-gray border border-mid-gray/20 font-mono text-sm">
+                      <pre class="min-w-0 overflow-x-auto px-5 py-3 text-light-gray" tabindex="0"><code id={`qs-${s.id}-${b.id}-cmd`} class="select-all">{b.text}</code></pre>
+                      <button
+                        type="button"
+                        data-qs-copy={`qs-${s.id}-${b.id}-cmd`}
+                        class="shrink-0 px-4 border-l border-mid-gray/20 text-mid-gray hover:text-orange-accent transition-colors cursor-pointer"
+                        aria-label={`Copy ${s.title}: ${b.label}`}
+                      >
+                        <Fragment set:html={copyIcon} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </Wrapper>
+            );
+          })}
+        </div>
+      </div>
+    ))}
     <p class="sr-only" role="status" id="qs-copy-status"></p>
     <div class="mt-16 space-y-4">
       {examples.map((ex) => (

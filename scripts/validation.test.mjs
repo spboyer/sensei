@@ -20,6 +20,7 @@ const contracts = [
   '.github/scripts/squad-main-guard.test.mjs',
   '.github/scripts/publish-workflow.test.mjs',
   '.github/scripts/verify-docs-dist.test.mjs',
+  'scripts/generate-copilot-plugin.test.mjs',
 ];
 
 test('validation contract inventory matches package.json', () => {
