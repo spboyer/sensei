@@ -67,3 +67,31 @@ test('checks every HTML page and modulepreloads', () => {
     assert.throws(() => verifyDocsDist(dir, '/sensei'), /missing.*missing\.js/);
   });
 });
+
+test('rejects unquoted src that is missing despite a valid generated stylesheet', () => {
+  fixture(`<link rel="stylesheet" href="/sensei/_astro/x.css">
+    <script src=/sensei/_astro/missing.js></script>`, ['_astro/x.css'], dir => {
+    assert.throws(() => verifyDocsDist(dir, '/sensei'), /missing.*missing\.js/);
+  });
+});
+
+test('rejects unquoted href outside base despite a valid generated stylesheet', () => {
+  fixture(`<link rel="stylesheet" href="/sensei/_astro/x.css">
+    <link rel="stylesheet" href=/_astro/x.css>`, ['_astro/x.css'], dir => {
+    assert.throws(() => verifyDocsDist(dir, '/sensei'), /outside base.*\/_astro\/x\.css/);
+  });
+});
+
+test('checks links with unquoted rel', () => {
+  fixture(`<link rel="stylesheet" href="/sensei/_astro/x.css">
+    <link rel=stylesheet href="/sensei/_astro/missing.css">`, ['_astro/x.css'], dir => {
+    assert.throws(() => verifyDocsDist(dir, '/sensei'), /missing.*missing\.css/);
+  });
+});
+
+test('accepts unquoted values with query strings containing = and adjacent slash', () => {
+  fixture(`<link rel=stylesheet href=/sensei/_astro/x.css?v=1/>
+    <script src=/sensei/_astro/a.js?v=2></script>`, ['_astro/x.css', '_astro/a.js'], dir => {
+    assert.deepEqual(verifyDocsDist(dir, '/sensei'), ['/sensei/_astro/x.css?v=1/', '/sensei/_astro/a.js?v=2']);
+  });
+});

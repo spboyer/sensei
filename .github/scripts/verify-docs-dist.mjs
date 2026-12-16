@@ -26,8 +26,8 @@ export function verifyDocsDist(distDir, base) {
     const text = readFileSync(html, 'utf8');
     for (const tag of text.matchAll(/<(script|link)\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi)) {
       const attrs = new Map();
-      for (const attr of tag[0].matchAll(/\s([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
-        attrs.set(attr[1].toLowerCase(), attr[2] ?? attr[3]);
+      for (const attr of tag[0].matchAll(/\s([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>][^\s>]*))/g)) {
+        attrs.set(attr[1].toLowerCase(), attr[2] ?? attr[3] ?? attr[4]);
       }
       const kind = tag[1].toLowerCase();
       if (kind === 'link' && !attrs.get('rel')?.toLowerCase().split(/\s+/).some(
