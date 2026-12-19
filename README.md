@@ -36,9 +36,12 @@ for constraints, runtime limitations, and the separately owned Copilot extension
 - [Troubleshooting](#troubleshooting)
 - [Contributing](#contributing)
 
-## Squad
+## Contributor workflow
 
-Contributor ownership spans the engine, evidence and tests, site, docs and skills, and releases. See the [team](.squad/team.md), [routing](.squad/routing.md), and [role and model review policy](.squad/model-policy.md). Every artifact needs an independent review selected by the actual author's model, and configured selectors are not proof of runtime enforcement.
+Implement changes directly. Each PR gets one independent agent-run review from a
+confirmed different model family, in addition to required repository reviews. Use
+`gpt-6.2-sol` for MAI-family authors and `mai-code-2` otherwise. Record both actual
+models in the PR. See [the contributor policy](AGENTS.md#direct-implementation-and-review).
 
 ---
 

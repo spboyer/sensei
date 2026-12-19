@@ -2,9 +2,16 @@
 
 Instructions for AI coding agents working with this repository.
 
-## Squad guidance
+## Direct implementation and review
 
-Use [.squad/routing.md](.squad/routing.md) for the six specialists and [.squad/model-policy.md](.squad/model-policy.md) for author defaults, actual-model review selection, and runtime limitations. Every artifact, tests, docs, and config included, needs a distinct non-author reviewer on the prescribed different selector, with no exceptions. Unknown author models or unenforceable selectors leave independence unmet. Keep one accountable owner; support is bounded, not speculative. Because this host rejects `hydrafusion`, the Squad coordinator may inherit host routing for coordination only, never for authoring or review.
+Implement PR changes directly; do not delegate to Squad or role-play its agents.
+Every PR gets exactly one independent agent-run code review from a different model
+family than the author, in addition to any reviews required by repository rules.
+Use `gpt-6.2-sol` for MAI-family authors and `mai-code-2` for non-MAI authors.
+The reviewer must not author the revision being reviewed.
+Record the actual author and reviewer models in the PR.
+If either actual model family is unknown or the reviewer selector was not
+enforced, the review does not count.
 
 ## Overview
 

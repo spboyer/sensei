@@ -2,9 +2,16 @@
 
 Follow `AGENTS.md` as the canonical contributor guidance for this repository. This file summarizes the highest-impact rules for GitHub Copilot and Copilot Coding Agent.
 
-## Squad policy
+## Direct implementation and review
 
-Use [.squad/model-policy.md](../.squad/model-policy.md) and [.squad/routing.md](../.squad/routing.md) for role defaults and scoped ownership. Every artifact, including tests, docs, config, and cross-role work, needs a distinct non-author reviewer chosen by the **actual author model**: non-MAI → `mai-code-2`; any MAI-family → `gpt-6.2-sol`. The reviewer's selected model must differ from the author's. Record actual models and fallbacks; unknown authors or unenforceable selectors leave the guarantee unmet. A reviewer cannot author the immediate revision and then approve it. No exceptions apply. Selectors are confirmed at dispatch, never silently substituted. The host rejects `hydrafusion`; the Squad coordinator may inherit host routing for coordination only, which establishes no concrete Fusion model and never covers authoring, specialists, or reviewers.
+Implement PR changes directly; do not delegate to Squad or role-play its agents.
+Every PR gets exactly one independent agent-run code review from a different model
+family than the author, in addition to any reviews required by repository rules.
+Use `gpt-6.2-sol` for MAI-family authors and `mai-code-2` for non-MAI authors.
+The reviewer must not author the revision being reviewed.
+Record the actual author and reviewer models in the PR.
+If either actual model family is unknown or the reviewer selector was not
+enforced, the review does not count.
 
 ## Project Context
 
