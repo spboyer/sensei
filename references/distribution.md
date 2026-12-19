@@ -21,8 +21,10 @@ The artifact is named `sensei-skill-<full-source-SHA>` and retained for 30 days:
 
 The explicit payload is root `SKILL.md`, full `references/` and `scripts/`,
 `package.json`, `.token-limits.json`, `agent-registry.json`, `README.md`, and
-`LICENSE.txt`. Repository workflows/team scaffolding and untracked files are not
-included. Packaging rejects symlinks/submodules and missing payload paths.
+`LICENSE.txt`. The registry remains an empty compatibility descriptor in the bundle.
+Files outside the listed payload, including repository workflows, are excluded.
+Untracked files are also excluded.
+Packaging rejects symlinks/submodules and missing payload paths.
 It reads the committed tree, not local edits. To create a bundle locally:
 
 ```bash
