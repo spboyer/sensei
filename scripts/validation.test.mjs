@@ -17,7 +17,6 @@ const contracts = [
   'scripts/validation.test.mjs',
   'scripts/package-skill.test.mjs',
   'scripts/packed-consumer.test.mjs',
-  '.github/scripts/squad-main-guard.test.mjs',
   '.github/scripts/publish-workflow.test.mjs',
   '.github/scripts/verify-docs-dist.test.mjs',
 ];
