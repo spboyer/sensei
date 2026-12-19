@@ -27,6 +27,39 @@ test('validation contract inventory matches package.json', () => {
   assert.deepEqual(contractArgs.slice(1), contracts, 'package.json validate contracts must match the test inventory');
 });
 
+const reviewHeading = 'Direct implementation and review';
+const reviewPolicy = [
+  'Implement PR changes directly; do not delegate to Squad or role-play its agents.',
+  'Every PR gets exactly one independent agent-run code review from a different model family than the author, in addition to any reviews required by repository rules.',
+  'Use `gpt-6.2-sol` for MAI-family authors and `mai-code-2` for non-MAI authors.',
+  'The reviewer must not author the revision being reviewed.',
+  'Record the actual author and reviewer models in the PR.',
+  'If either actual model family is unknown or the reviewer selector was not enforced, the review does not count.',
+].join(' ');
+
+function assertReviewPolicy(path, markdown) {
+  const section = markdown.split(/^## /m)
+    .find(section => section.split(/\r?\n/, 1)[0] === reviewHeading);
+  assert.equal(section?.slice(reviewHeading.length).replace(/\s+/g, ' ').trim(), reviewPolicy,
+    `${path} must state the direct-implementation and single cross-family review policy`);
+}
+
+for (const path of ['AGENTS.md', '.github/copilot-instructions.md']) {
+  test(`${path} requires direct implementation and one cross-family review`, async () => {
+    const markdown = await readFile(join(repositoryRoot, path), 'utf8');
+    assertReviewPolicy(path, markdown);
+
+    for (const [original, replacement] of [
+      ['gets exactly one', 'gets at least one'],
+      ['`gpt-6.2-sol` for MAI-family authors', '`mai-code-2` for MAI-family authors'],
+    ]) {
+      const weakened = markdown.replace(original, replacement);
+      assert.notEqual(weakened, markdown, `negative control did not change ${path}`);
+      assert.throws(() => assertReviewPolicy(path, weakened), /single cross-family review policy/);
+    }
+  });
+}
+
 for (const scenario of [
   { name: 'registered tests', content: "import { test } from 'node:test'; test('passes', () => {});", status: 0 },
   { name: 'failing tests', content: "import { test } from 'node:test'; test('fails', () => { throw new Error('controlled failure'); });", status: 1 },
