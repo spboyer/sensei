@@ -43,6 +43,9 @@ confirmed different model family, in addition to required repository reviews. Us
 `gpt-6.2-sol` for MAI-family authors and `mai-code-2` otherwise. Record both actual
 models in the PR. See [the contributor policy](AGENTS.md#direct-implementation-and-review).
 
+The Sensei Project monitors work. The Project and maintainers own issue intake
+and assignment.
+
 ---
 
 ## Overview
