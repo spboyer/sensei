@@ -4,7 +4,7 @@ Instructions for AI coding agents working with this repository.
 
 ## Direct implementation and review
 
-Implement PR changes directly; do not delegate to Squad or role-play its agents.
+Implement PR changes directly.
 Every PR gets exactly one independent agent-run code review from a different model
 family than the author, in addition to any reviews required by repository rules.
 Use `gpt-6.2-sol` for MAI-family authors and `mai-code-2` for non-MAI authors.

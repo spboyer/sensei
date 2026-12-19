@@ -50,7 +50,6 @@ documentation row; it is not a base-standard requirement.
    findings, and open a focused PR closing #25, #26, #27, and #29.
 
 Model refresh is already isolated in [PR #24](https://github.com/spboyer/sensei/pull/24).
-Do not change squad models, governance, historical decisions, or team/log files.
 [PR #5](https://github.com/spboyer/sensei/pull/5) owns Copilot extension-field
 implementation; document and cross-link it without duplicating that work.
 
