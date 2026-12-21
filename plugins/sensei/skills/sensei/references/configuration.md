@@ -110,13 +110,17 @@ the root. Only an absent auto-discovered config uses built-in limits. A missing
 explicit config or any unreadable or invalid config fails before scanning, with
 a diagnostic on stderr and no JSON report.
 
-Exceeding a limit makes `check` fail only with `--strict`. Discovery and file read
-failures always exit nonzero. `check --format=json` writes one report to stdout
-for an accepted scan, including `complete` and an `errors` array with `stage`
-(`discovery` or `read`), absolute `path`, and `message` for each failure. The
-counts and results describe only successfully measured files. A complete scan
-has `errors: []`, even if it is empty or exceeds a limit. Scan diagnostics go
-to stderr, including with `--quiet`. See [scoring](scoring.md).
+`check` exits 1 for discovery or read failures, or for limit breaches with
+`--strict`. Unless `--quiet` is set, incomplete table output ends with
+`1/2 files within limits — scan incomplete (1 unreadable)`, even with no
+readable files. Discovery failures do not inflate the denominator.
+
+`check --format=json` writes one report to stdout, with `complete`, `results`,
+and `errors` (each with a `stage` of `discovery` or `read`, absolute `path`,
+and `message`). `totalFiles` counts readable results; `discoveredFiles` adds
+`failedFiles` (unique paths that failed reads). Discovery errors do not add
+to these counts. Complete scans have `errors: []`. Scan diagnostics go to
+stderr even with `--quiet`. See [scoring](scoring.md).
 
 ## Scoring Target
 
