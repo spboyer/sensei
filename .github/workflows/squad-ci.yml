@@ -79,6 +79,6 @@ jobs:
 
       - name: Smoke test GEPA without calling a model
         env:
-          LOCAL_MODEL_COST_MAP: 'True'
+          LITELLM_LOCAL_MODEL_COST_MAP: 'True'
           LITELLM_TELEMETRY: 'False'
         run: python -c "import cloudpickle, litellm; import gepa.optimize_anything as oa; assert callable(oa.make_litellm_lm('openai/gpt-4o'))"
