@@ -127,6 +127,7 @@ function environment(workspace, cache) {
     ...env, HOME: workspace, USERPROFILE: workspace,
     npm_config_cache: cache,
     npm_config_registry: 'http://127.0.0.1:9/',
+    npm_config_replace_registry_host: 'never',
     npm_config_userconfig: join(workspace, 'empty-user.npmrc'),
     npm_config_globalconfig: join(workspace, 'empty-global.npmrc'),
     npm_config_audit: 'false', npm_config_fund: 'false', npm_config_offline: 'true',
