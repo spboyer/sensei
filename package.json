@@ -10,8 +10,9 @@
   "scripts": {
     "build": "npm --prefix scripts run build",
     "tokens": "node --import ./scripts/node_modules/tsx/dist/loader.mjs scripts/src/tokens/cli.ts",
+    "self-check": "npm run tokens -- check --strict --config .token-limits.json SKILL.md references && node --import ./scripts/node_modules/tsx/dist/loader.mjs scripts/check-portable-skill.mjs",
     "test": "cd scripts && npm test",
-    "validate": "node .github/scripts/action-pins.mjs && npm run build && npm --prefix scripts run typecheck:tests && npm --prefix scripts run check:exports && node .github/scripts/import-boundary.mjs && npm test && node scripts/validate-contracts.mjs scripts/validation.test.mjs scripts/package-skill.test.mjs scripts/packed-consumer.test.mjs .github/scripts/publish-workflow.test.mjs .github/scripts/verify-docs-dist.test.mjs scripts/generate-copilot-plugin.test.mjs .github/scripts/action-pins.test.mjs .github/scripts/import-boundary.test.mjs",
+    "validate": "node .github/scripts/action-pins.mjs && npm run build && npm --prefix scripts run typecheck:tests && npm --prefix scripts run check:exports && node .github/scripts/import-boundary.mjs && npm run self-check && npm test && node scripts/validate-contracts.mjs scripts/validation.test.mjs scripts/package-skill.test.mjs scripts/packed-consumer.test.mjs .github/scripts/publish-workflow.test.mjs .github/scripts/verify-docs-dist.test.mjs scripts/generate-copilot-plugin.test.mjs .github/scripts/action-pins.test.mjs .github/scripts/import-boundary.test.mjs",
     "prepack": "npm run build",
     "prepublishOnly": "npm run build && npm test"
   },

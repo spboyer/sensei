@@ -1,9 +1,8 @@
 # Skill Distribution
 
-GitHub is the primary distribution channel; npm is optional. The primary Copilot
-CLI install is a plugin from this repository's GitHub marketplace. It carries the
-skill and references only; the `sensei` engine is a separate, verified GitHub
-Release install.
+Install the Copilot CLI plugin from this repository's marketplace. It includes
+the skill and references only; install the `sensei` engine separately from a
+verified GitHub Release.
 
 ## Copilot CLI Plugin
 
@@ -21,16 +20,13 @@ Copilot to "run sensei on my-skill-name". To remove the plugin:
 copilot plugin uninstall sensei@sensei
 ```
 
-Unregistering the marketplace is separate and optional; after uninstalling the
-plugin, run `copilot plugin marketplace remove sensei`. Updates and other lifecycle
-commands are in the
+To optionally unregister the marketplace afterward, run
+`copilot plugin marketplace remove sensei`. For updates, see the
 [Copilot CLI plugin reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-plugin-reference).
 
-Installing the plugin needs neither Node.js nor npm and never installs the
-engine. CLI-backed steps (`sensei score`, `analyze`, `check`) need the separately
-installed `sensei` executable on `PATH`. If `command -v sensei` (PowerShell:
-`Get-Command sensei`) finds nothing, stop those steps and install the engine
-below; do not substitute `npx` or a Sensei checkout.
+Plugin installation needs neither Node.js nor npm. If `command -v sensei`
+(PowerShell: `Get-Command sensei`) cannot find the engine, stop CLI-backed steps
+and install it below. Do not substitute `npx` or a Sensei checkout.
 
 **Duplicate skills:** Copilot resolves skills by `name`, first found wins. A
 personal or project skill named `sensei` (a Git checkout in `~/.copilot/skills`

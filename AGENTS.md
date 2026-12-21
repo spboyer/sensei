@@ -157,6 +157,15 @@ From the repository root, run `npm ci --prefix scripts` and `npm run validate` o
 Linux or Windows. Pull request CI runs the same gate on Ubuntu with Node.js 22
 (`test`) and on Windows with Node.js 24 (`test-windows`).
 
+Run `npm run self-check` to check the Sensei skill on its own. This offline step
+of `npm run validate` fails on exceeded `.token-limits.json` budgets for `SKILL.md`
+or Markdown under `references/`, invalid or missing token configuration,
+incomplete scans, and portable frontmatter violations. It checks that `name`
+matches the distributed skill directory (`sensei`), not the worktree name.
+Missing license/version and authoring heuristics such as description length
+targets and routing labels are advisory only. Host-specific and behavioral
+evidence do not determine portable compliance.
+
 ```bash
 # Restore locked validation dependencies (first time or after lockfile changes)
 npm ci --prefix scripts

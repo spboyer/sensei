@@ -36,58 +36,26 @@ lifecycle evidence. The available score profiles are `portable` and `copilot`.
 
 ## Directory Structure
 
-Sensei expects skills in a standard structure:
+Each skill has a `SKILL.md` and optional resource directories. Keep trigger
+tests by skill:
 
 ```
-project/
-├── skills/                    # or .github/skills/
-│   ├── skill-one/
-│   │   ├── SKILL.md
-│   │   └── references/
-│   └── skill-two/
-│       ├── SKILL.md
-│       └── scripts/
-└── tests/
-    ├── skill-one/
-    │   ├── triggers.test.ts   # or test_triggers.py
-    │   └── prompts.md
-    └── skill-two/
-        └── prompts.md
+skills/my-skill/SKILL.md
+skills/my-skill/references/
+tests/my-skill/triggers.test.ts  # or test_triggers.py
+tests/my-skill/prompts.md
 ```
 
-## Auto-Detection
+## Discovery and Overrides
 
-Sensei auto-detects the skills directory by checking:
+Sensei looks for `skills/` or `.github/skills/`. Specify other locations in the
+prompt, for example: `Run sensei on all skills with skills in packages/ai/skills/
+and tests in packages/ai/tests/`. For GitHub Actions skills, use `.github/skills/`
+and `.github/tests/`.
 
-1. `skills/` in project root
-2. `.github/skills/`
-3. Custom path specified in prompt
-
-## Custom Paths
-
-Override defaults in your prompt:
-
-```
-Run sensei on my-skill with skills in src/ai/skills/ and tests in spec/
-```
-
-Or be explicit:
-
-```
-Run sensei on my-skill
-- Skills directory: custom/skills/
-- Tests directory: custom/tests/
-- Token limit: 800
-```
-
-## Test Framework Detection
-
-Sensei detects test frameworks by checking:
-
-1. `package.json` → Jest/Vitest (JavaScript/TypeScript)
-2. `pytest.ini` or `pyproject.toml` → pytest (Python)
-3. `go.mod` → Go testing
-4. Fallback → Generic prompts.md
+Sensei looks for Jest/Vitest in `package.json`, pytest in `pytest.ini` or
+`pyproject.toml`, and Go tests via `go.mod`; otherwise it uses `prompts.md`
+for manual review.
 
 ## Token Limits
 
@@ -122,42 +90,9 @@ and `message`). `totalFiles` counts readable results; `discoveredFiles` adds
 to these counts. Complete scans have `errors: []`. Scan diagnostics go to
 stderr even with `--quiet`. See [scoring](scoring.md).
 
-## Scoring Target
-
-| Setting | Default | Override Example |
-|---------|---------|------------------|
-| Target score | Medium-High | "target High adherence" |
-
-## Iteration Limits
-
-| Setting | Default | Override Example |
-|---------|---------|------------------|
-| Max iterations | 5 | "max 3 iterations" |
-
-## Example Configurations
-
-### Monorepo
-
-```
-Run sensei on all skills
-- Skills: packages/ai/skills/
-- Tests: packages/ai/tests/
-```
-
-### GitHub Actions Skills
-
-```
-Run sensei on my-action
-- Skills: .github/skills/
-- Tests: .github/tests/
-```
-
-### No Tests
-
-```
-Run sensei on my-skill --fast
-```
-(Creates prompts.md for manual review)
+Set workflow overrides in the prompt, e.g. `target High adherence`, `max 3
+iterations`, or `token target 800`. Use `--fast` for a manual `prompts.md` review
+without executing tests.
 
 ## Repo-local Policy
 
@@ -180,17 +115,13 @@ Disable policy detection with `--no-repo-policy`.
 
 ## Proof Artifact
 
-`sensei score --emit-proof` writes `sensei-audit.md` next to the skill,
-summarizing profile states, normalized findings, frontmatter, token/module
-counts, spec checks, and advisory checks. PR review bots and humans can link it
-from PR bodies. Override the path with `--emit-proof=path/to/file.md`. In the
-GitHub Action, set the `emit-proof` input to a path.
+`sensei score --emit-proof` writes `sensei-audit.md` beside the skill with
+profile findings, frontmatter, token/module counts, and spec and advisory checks.
+Set a destination with `--emit-proof=path/to/file.md` or the Action's `emit-proof` input.
 
-The composite Action installs locked dependencies and runs the CLI source from
-its own pinned Action checkout. Pin the Action ref for reproducible behavior.
-The legacy `package-version` input is deprecated. When explicitly supplied, it
-still runs that npm version for compatibility; omit it to run the pinned Action
-checkout. See [release status](https://github.com/spboyer/sensei/blob/main/README.md#distribution-and-release-status).
+Pin the composite Action ref to run its CLI source with locked dependencies.
+The deprecated `package-version` input instead runs that npm version.
+See [release status](https://github.com/spboyer/sensei/blob/main/README.md#distribution-and-release-status).
 
 ## Optional behavioral evaluation
 
