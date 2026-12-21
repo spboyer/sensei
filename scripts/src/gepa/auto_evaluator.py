@@ -121,6 +121,8 @@ def parse_trigger_arrays(test_file: Path) -> dict:
                 elif content[i] == "]":
                     depth -= 1
                 i += 1
+            if depth > 0:
+                raise ValueError(f"Unterminated {key} array in {test_file}")
             array_text = content[start : i - 1]
             # Strip single-line comments to avoid extracting commented-out prompts
             array_text = re.sub(r"//.*$", "", array_text, flags=re.MULTILINE)
@@ -409,11 +411,14 @@ def score_skill(
         return {"skill": skill_name, "error": f"SKILL.md not found at {skill_md}"}
 
     content = skill_md.read_text()
-    # Parse frontmatter safely
+    if content.startswith("---") and not re.search(r"^---[ \t]*\r?$", content[3:], re.MULTILINE):
+        return {"skill": skill_name, "error": f"Unterminated frontmatter in {skill_md}"}
     frontmatter, body = parse_frontmatter(content)
 
-    # Build evaluator and score
-    harness = discover_test_harness(tests_dir, skill_name)
+    try:
+        harness = discover_test_harness(tests_dir, skill_name)
+    except ValueError as exc:
+        return {"skill": skill_name, "error": str(exc)}
     quality_score, quality_detail = score_content_quality(
         body, frontmatter, respect_repo_policy=respect_repo_policy, skills_dir=skills_dir
     )
@@ -472,7 +477,10 @@ def optimize_skill(
     frontmatter, body = parse_frontmatter(content)
 
     # Auto-build evaluator from test harness
-    evaluator, harness = build_evaluator(skill_name, tests_dir)
+    try:
+        evaluator, harness = build_evaluator(skill_name, tests_dir)
+    except ValueError as exc:
+        return {"skill": skill_name, "error": str(exc)}
 
     # Build dataset from discovered trigger prompts
     dataset = []
@@ -600,6 +608,9 @@ def main():
         skills = sorted(
             d.name for d in skills_dir.iterdir() if d.is_dir() and not d.name.startswith(".")
         )
+        if not skills:
+            print(f"Error: no skill directories found in '{skills_dir}'", file=sys.stderr)
+            sys.exit(1)
         results = [
             score_skill(
                 s, skills_dir, tests_dir,
