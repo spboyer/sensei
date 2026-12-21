@@ -41,15 +41,13 @@ const DEFAULT_OPTIONS: CheckOptions = {
 function checkFile(
   filePath: string,
   rootDir: string,
-  resolveLimit: ReturnType<typeof createLimitResolver>,
-  errors: TokenScanError[]
-): ValidationResult | null {
+  resolveLimit: ReturnType<typeof createLimitResolver>
+): ValidationResult | TokenScanError {
   let content: string;
   try {
     content = readFileSync(filePath, 'utf-8');
   } catch (error) {
-    errors.push({ stage: 'read', path: filePath, message: getErrorMessage(error) });
-    return null;
+    return { stage: 'read', path: filePath, message: getErrorMessage(error) };
   }
 
   const relativePath = normalizePath(relative(rootDir, filePath));
@@ -61,18 +59,17 @@ function checkFile(
 /**
  * Outputs results as a formatted table.
  */
-function outputTable(results: ValidationResult[], quiet: boolean, complete: boolean): void {
-  if (results.length === 0) {
-    if (!quiet && complete) {
-      console.log('No markdown files found.');
-    }
+function outputTable(results: ValidationResult[], quiet: boolean, complete: boolean, failedFiles: number): void {
+  if (quiet) return;
+  if (results.length === 0 && complete) {
+    console.log('No markdown files found.');
     return;
   }
   
   const exceeded = results.filter(r => r.exceeded);
-  const passed = results.filter(r => !r.exceeded);
+  const passed = results.length - exceeded.length;
   
-  if (!quiet) {
+  if (results.length > 0) {
     const maxPathLen = Math.max(...results.map(r => r.file.length), 4);
     const header = `${'File'.padEnd(maxPathLen)}  ${'Tokens'.padStart(8)}  ${'Limit'.padStart(8)}  Status`;
     
@@ -87,17 +84,20 @@ function outputTable(results: ValidationResult[], quiet: boolean, complete: bool
     }
     
     console.log('-'.repeat(header.length + 10));
-    console.log(`\n${passed.length}/${results.length} files within limits`);
+    if (complete) console.log(`\n${passed}/${results.length} files within limits`);
   }
   
   if (exceeded.length > 0) {
-    if (!quiet) {
-      console.log(`\n⚠️  ${exceeded.length} file(s) exceed their token limits:`);
-      for (const result of exceeded) {
-        const over = result.tokens - result.limit;
-        console.log(`   ${result.file}: ${result.tokens} tokens (${over} over limit of ${result.limit})`);
-      }
+    console.log(`\n⚠️  ${exceeded.length} file(s) exceed their token limits:`);
+    for (const result of exceeded) {
+      const over = result.tokens - result.limit;
+      console.log(`   ${result.file}: ${result.tokens} tokens (${over} over limit of ${result.limit})`);
     }
+  }
+
+  if (!complete) {
+    const prefix = results.length > 0 ? '\n' : '';
+    console.log(`${prefix}${passed}/${results.length + failedFiles} files within limits \u2014 scan incomplete (${failedFiles} unreadable)`);
   }
 }
 
@@ -136,9 +136,17 @@ export function check(paths: string[], options: CheckOptions = {}): void {
     }
   }
   
-  const results = filesToProcess
-    .map(file => checkFile(file, rootDir, resolveLimit, errors))
-    .filter((r): r is ValidationResult => r !== null);
+  const results: ValidationResult[] = [];
+  const failedPaths = new Set<string>();
+  for (const file of filesToProcess) {
+    const result = checkFile(file, rootDir, resolveLimit);
+    if ('stage' in result) {
+      errors.push(result);
+      failedPaths.add(result.path);
+    } else {
+      results.push(result);
+    }
+  }
   
   // Sort by exceeded first, then by path
   results.sort((a, b) => {
@@ -154,6 +162,8 @@ export function check(paths: string[], options: CheckOptions = {}): void {
     const report: ValidationReport = {
       timestamp: new Date().toISOString(),
       totalFiles: results.length,
+      discoveredFiles: results.length + failedPaths.size,
+      failedFiles: failedPaths.size,
       exceededCount,
       results,
       complete,
@@ -161,7 +171,7 @@ export function check(paths: string[], options: CheckOptions = {}): void {
     };
     console.log(JSON.stringify(report, null, 2));
   } else {
-    outputTable(results, opts.quiet ?? false, complete);
+    outputTable(results, opts.quiet ?? false, complete, failedPaths.size);
     if (!complete) console.error('Token check scan is incomplete.');
   }
 

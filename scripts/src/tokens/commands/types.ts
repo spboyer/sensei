@@ -46,7 +46,12 @@ export interface TokenScanError {
 
 export interface ValidationReport {
   readonly timestamp: string;
+  /** Number of successfully measured results. */
   readonly totalFiles: number;
+  /** Readable results plus unique file paths that failed during reads. */
+  readonly discoveredFiles?: number;
+  /** Unique file paths that failed during reads, excluding discovery errors. */
+  readonly failedFiles?: number;
   readonly exceededCount: number;
   readonly results: ValidationResult[];
   readonly complete: boolean;

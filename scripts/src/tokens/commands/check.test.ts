@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { check } from './check.js';
 import { compare } from './compare.js';
 import { count } from './count.js';
 import { suggest } from './suggest.js';
+import { getFsErrorCode } from './utils.js';
 
 const faults = vi.hoisted(() => new Map<string, { path: string; error: Error }>());
 const GIT_FIXTURE_TIMEOUT_MS = 30_000;
@@ -73,11 +74,14 @@ describe('token scan error handling', () => {
   }
 
   function expectPartial(stage: string, path: string, results: object[], message = cause): void {
+    const failedFiles = stage === 'read' ? 1 : 0;
     expect(stdout).toHaveLength(1);
     expect(JSON.parse(stdout[0])).toMatchObject({
       complete: false,
       errors: [{ stage, path, message }],
       totalFiles: results.length,
+      discoveredFiles: results.length + failedFiles,
+      failedFiles,
       exceededCount: 0,
       results
     });
@@ -130,15 +134,83 @@ describe('token scan error handling', () => {
     expectPartial('read', file, [], message);
   });
 
-  it.each([false, true])('does not present an incomplete table as an empty scan (quiet: %s)', quiet => {
+  it.each([false, true])('counts a failed read in the table summary (explicit: %s)', explicit => {
+    const file = join(root, 'unreadable.md');
+    writeFileSync(file, '# unreadable');
+    deny('read', file);
+    check(explicit ? ['unreadable.md', 'good.md'] : [], { root });
+    expect(stdout).toContainEqual(expect.stringMatching(/^good\.md\s+/));
+    expect(stdout.at(-1)?.trim()).toBe('1/2 files within limits \u2014 scan incomplete (1 unreadable)');
+    expect(process.exitCode).toBe(1);
+  });
+
+  it('counts a file that fails multiple reads only once in the JSON report', () => {
+    const file = join(root, 'unreadable.md');
+    writeFileSync(file, '# unreadable');
+    deny('read', file);
+    check(['.', 'unreadable.md'], { root, format: 'json' });
+    expect(JSON.parse(stdout[0])).toMatchObject({
+      complete: false, totalFiles: 1, discoveredFiles: 2, failedFiles: 1, results: [validRow]
+    });
+    expect(process.exitCode).toBe(1);
+  });
+
+  it.each([false, true])('does not inflate the denominator for discovery errors (readable sibling: %s)', hasSibling => {
+    const directory = join(root, 'unreadable');
+    mkdirSync(directory);
+    deny('readdir', directory);
+    check(hasSibling ? [] : ['unreadable'], { root });
+    const known = hasSibling ? 1 : 0;
+    expect(stdout.at(-1)?.trim()).toBe(`${known}/${known} files within limits \u2014 scan incomplete (0 unreadable)`);
+    expect(stderr).toContainEqual(expect.stringContaining(directory));
+    expect(process.exitCode).toBe(1);
+  });
+
+  it('ends the incomplete table with the summary after reporting over-limit files', () => {
+    const file = join(root, 'unreadable.md');
+    writeFileSync(file, '# unreadable');
+    deny('read', file);
+    writeFileSync(join(root, '.token-limits.json'), '{"defaults":{"*.md":1}}');
+    check([], { root });
+    expect(stdout).toContainEqual(expect.stringContaining('good.md: 2 tokens'));
+    expect(stdout.at(-1)?.trim()).toBe('0/2 files within limits \u2014 scan incomplete (1 unreadable)');
+    expect(process.exitCode).toBe(1);
+  });
+
+  it('reports a dangling SKILL.md alongside readable files', () => {
+    const file = join(root, 'SKILL.md');
+    try {
+      symlinkSync(join(root, 'missing-target.md'), file, 'file');
+    } catch (error) {
+      if (getFsErrorCode(error) !== 'EPERM') throw error;
+      writeFileSync(file, '# unreadable');
+      deny('read', file, 'ENOENT', 'ENOENT: dangling symlink');
+    }
+    check([], { root });
+    expect(stdout).toContainEqual(expect.stringMatching(/^good\.md\s+/));
+    expect(stdout.at(-1)?.trim()).toBe('1/2 files within limits \u2014 scan incomplete (1 unreadable)');
+    expect(stderr).toContainEqual(expect.stringMatching(/reading .*SKILL\.md: ENOENT/));
+    expect(process.exitCode).toBe(1);
+  });
+
+  it.each([false, true])('reports an all-unreadable table unless quiet (quiet: %s)', quiet => {
     const file = join(root, 'good.md');
     deny('read', file);
     check(['good.md'], { root, quiet });
-    expect(stdout).toEqual([]);
+    expect(stdout.map(line => line.trim())).toEqual(
+      quiet ? [] : ['0/1 files within limits \u2014 scan incomplete (1 unreadable)']
+    );
     expect(stderr.join('\n')).toMatch(/incomplete/i);
     expect(stderr.join('\n')).toContain(file);
     expect(stderr.join('\n')).toContain(cause);
     expect(process.exitCode).toBe(1);
+  });
+
+  it('keeps the complete table summary unchanged', () => {
+    check(['good.md'], { root });
+    expect(stdout.at(-1)).toBe('\n1/1 files within limits');
+    expect(stderr).toEqual([]);
+    expect(process.exitCode).toBeUndefined();
   });
 
   it.each([undefined, 7])('reports a readable empty selection without changing exit code %s', exitCode => {
@@ -146,7 +218,7 @@ describe('token scan error handling', () => {
     process.exitCode = exitCode;
     check(['empty'], { root, strict: true, format: 'json' });
     expect(JSON.parse(stdout[0])).toMatchObject({
-      complete: true, totalFiles: 0, exceededCount: 0, errors: [], results: []
+      complete: true, totalFiles: 0, discoveredFiles: 0, failedFiles: 0, exceededCount: 0, errors: [], results: []
     });
     expect(stderr).toEqual([]);
     expect(process.exitCode).toBe(exitCode);
