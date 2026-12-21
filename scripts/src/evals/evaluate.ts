@@ -2,8 +2,8 @@ import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { getErrorMessage } from '../tokens/commands/types.js';
-import { resolvePathFromRoot, resolveRootDir } from '../tokens/commands/utils.js';
+import { getErrorMessage } from '../errors.js';
+import { isSameFile, resolvePathFromRoot, resolveRootDir } from '../paths.js';
 
 const MAX_BYTES = 1024 * 1024;
 const MAX_DURATION_MS = 600_000;
@@ -200,12 +200,8 @@ function loadManifest(path: string, root: string): Manifest {
     throw new Error('without-skill baseline must omit skill');
   }
   const baselineSkill = baseline.kind === 'prior-version' ? file(baseline.skill) : null;
-  if (baselineSkill !== null) {
-    const candidateStat = statSync(skill);
-    const baselineStat = statSync(baselineSkill);
-    if (candidateStat.dev === baselineStat.dev && candidateStat.ino === baselineStat.ino) {
-      throw new Error('prior-version baseline must use a different skill file');
-    }
+  if (baselineSkill !== null && isSameFile(skill, baselineSkill)) {
+    throw new Error('prior-version baseline must use a different skill file');
   }
   const repetitions = integer(raw.repetitions, 'repetitions', 100);
   const timeoutMs = integer(raw.timeoutMs ?? 30_000, 'timeoutMs', 120_000);
