@@ -187,6 +187,22 @@ uv run scripts/src/gepa/auto_evaluator.py score --skill my-skill --skills-dir sk
 uv run scripts/src/gepa/auto_evaluator.py score-all --skills-dir skills --tests-dir tests
 ```
 
+### Updating GitHub Actions pins
+
+1. Select the exact upstream release tag. Run
+   `gh api repos/OWNER/REPO/git/ref/tags/TAG --jq .object` to resolve it.
+   If `type` is `tag`, run `gh api repos/OWNER/REPO/git/tags/SHA --jq .object`
+   with that object's SHA and repeat until `type` is `commit`. Do not use
+   the annotated tag object's SHA.
+2. Set `uses:` to `OWNER/REPO@COMMIT_SHA # TAG` (preserve any action
+   subpath). For example, `actions/checkout` release `v7.0.1` maps to
+   `3d3c42e5aac5ba805825da76410c181273ba90b1`. Record the upstream release
+   and full commit in the PR. Leave `./` references alone; pin `docker://`
+   images by their `@sha256:` digest.
+3. Run `npm run validate` after restoring the locked validation dependencies.
+   The pin check reads workflow and composite action YAML locally; it does
+   not fetch or execute any referenced actions.
+
 ## Token CLI Reference
 
 ```bash
