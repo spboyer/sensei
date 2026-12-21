@@ -154,7 +154,7 @@ test('validation rejects a new unused export without rejecting public or test-on
     assert.match(failed.output, /^> sensei-scripts@\S+ check:exports$/m, failed.output);
     assert.match(failed.output, /^newlyUnused\s+scripts[/\\]src[/\\]export-gate-internal\.mts:\d+:\d+/m, failed.output);
     assert.match(failed.output, /^NewlyUnusedType\s+type\s+scripts[/\\]src[/\\]export-gate-internal\.mts:\d+:\d+/m, failed.output);
-    assert.match(failed.output, /^scripts[/\\]src[/\\]export-gate-unreachable\.cts\s*$/m, failed.output);
+    assert.match(failed.output, /^orphaned\s+scripts[/\\]src[/\\]export-gate-unreachable\.cts:\d+:\d+/m, failed.output);
     assert.doesNotMatch(failed.output, /\b(?:publicValue|PublicType|binValue|testOnlyValue|approvedUnused)\b/, failed.output);
 
     await writeException(' ');

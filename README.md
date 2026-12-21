@@ -635,7 +635,7 @@ under `scripts/src` offline after installing dependencies. Knip maps the root
 entry points and their re-exports without requiring in-repository callers.
 Imports from `scripts/src/**/*.test.ts` count as uses; fixture files only count
 as consumers when reached through those tests or another entry point.
-The check reports unused exports by symbol and wholly unreachable modules by path.
+The check reports unused exports by symbol and source path.
 
 Remove unnecessary `export` modifiers instead of adding exceptions. For a
 justified exception, add `{ "reason": "..." }` at `suppressions[path][kind][symbol]`
