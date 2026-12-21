@@ -108,7 +108,7 @@ function outputTable(results: FileResult[], showTotal: boolean): void {
 /**
  * Outputs results as JSON.
  */
-function outputJson(results: FileResult[], rootDir: string): void {
+function outputJson(results: FileResult[]): void {
   const metadata: TokenMetadata = {
     generatedAt: new Date().toISOString(),
     totalTokens: results.reduce((sum, r) => sum + r.tokens, 0),
@@ -170,7 +170,7 @@ export function count(paths: string[], options: CountOptions = {}): void {
   
   // Output results
   if (opts.format === 'json') {
-    outputJson(sorted, rootDir);
+    outputJson(sorted);
   } else {
     outputTable(sorted, opts.showTotal ?? true);
   }
