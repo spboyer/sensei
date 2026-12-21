@@ -35,6 +35,11 @@ jobs:
         with:
           node-version: 24
 
+      - name: Isolate validation npm cache
+        run: |
+          $cache = Join-Path $env:RUNNER_TEMP 'sensei-npm-cache'
+          "NPM_CONFIG_CACHE=$cache" >> $env:GITHUB_ENV
+
       - name: Install validation dependencies
         run: npm ci --prefix scripts
 

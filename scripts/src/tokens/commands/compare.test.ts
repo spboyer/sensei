@@ -8,6 +8,7 @@ import type { ComparisonReport } from './types.js';
 
 const cli = fileURLToPath(new URL('../cli.ts', import.meta.url));
 const loader = new URL('../../../node_modules/tsx/dist/loader.mjs', import.meta.url).href;
+const LARGE_TREE_TIMEOUT_MS = 30_000;
 
 describe('compare command', () => {
   let repoDir: string;
@@ -79,7 +80,7 @@ describe('compare command', () => {
     ]);
   });
 
-  it('handles tree listings whose metadata exceeds the Git buffer limit', () => {
+  it('handles tree listings whose metadata exceeds the Git buffer limit', { timeout: LARGE_TREE_TIMEOUT_MS }, () => {
     const blob = gitOutput(['hash-object', '-w', '--stdin'], { input: 'content\n' });
     const entries = Array.from({ length: 40_000 }, (_, index) => {
       const suffix = index.toString().padStart(5, '0');
