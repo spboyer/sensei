@@ -94,11 +94,13 @@ test('canonical validation rejects a type error in a nested TypeScript test', as
 });
 
 test('validation rejects a new unused export without rejecting public or test-only exports', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'sensei-unused-exports-'));
+  const workspace = await mkdtemp(join(tmpdir(), 'sensei-unused-exports-'));
   try {
+    const root = join(workspace, 'checkout');
+    const alias = join(workspace, 'checkout-alias');
     const fixtureScripts = join(root, 'scripts');
     const source = join(fixtureScripts, 'src');
-    await mkdir(fixtureScripts);
+    await mkdir(fixtureScripts, { recursive: true });
     const manifest = structuredClone(packageJson);
     manifest.exports['./export-gate-fixture'] = {
       types: './scripts/dist/export-gate-public.d.ts',
@@ -108,10 +110,11 @@ test('validation rejects a new unused export without rejecting public or test-on
     const exceptions = join(fixtureScripts, 'knip-exceptions.json');
     const implementation = join(source, 'export-gate-internal.mts');
     await Promise.all([
-      ...['package.json', 'tsconfig.json', 'tsconfig.test.json', 'knip.config.js'].map(path =>
+      ...['package.json', 'tsconfig.json', 'tsconfig.test.json', 'check-exports.mjs', 'knip.config.js'].map(path =>
         copyFile(join(repositoryRoot, 'scripts', path), join(fixtureScripts, path))),
       writeFile(join(root, 'package.json'), JSON.stringify(manifest)),
       copyActionPinInputs(root),
+      symlink(root, alias, 'junction'),
       symlink(join(repositoryRoot, 'scripts', 'node_modules'), join(fixtureScripts, 'node_modules'), 'junction'),
       cp(join(repositoryRoot, 'scripts', 'src'), source, { recursive: true }),
     ]);
@@ -138,7 +141,7 @@ test('validation rejects a new unused export without rejecting public or test-on
     await writeException('Fixture for an exact, reviewed exception.');
 
     const run = command => {
-      const result = spawnSync(command, { cwd: root, encoding: 'utf8', shell: true });
+      const result = spawnSync(command, { cwd: alias, encoding: 'utf8', shell: true });
       assert.ifError(result.error);
       return { status: result.status, output: `${result.stdout}\n${result.stderr}` };
     };
@@ -162,7 +165,7 @@ test('validation rejects a new unused export without rejecting public or test-on
     assert.notEqual(unjustified.status, 0, unjustified.output);
     assert.match(unjustified.output, /Missing reason for exports exception: scripts\/src\/export-gate-internal\.mts#approvedUnused/);
   } finally {
-    await rm(root, { recursive: true, force: true });
+    await rm(workspace, { recursive: true, force: true });
   }
 });
 

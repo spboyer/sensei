@@ -6,7 +6,7 @@
   "scripts": {
     "build": "tsc",
     "typecheck:tests": "tsc --project tsconfig.test.json",
-    "check:exports": "knip --directory .. --config scripts/knip.config.js --tsConfig scripts/tsconfig.json --use-tsconfig-files --suppressions-location scripts/knip-exceptions.json --check-suppressions",
+    "check:exports": "node check-exports.mjs",
     "tokens": "node --import tsx src/tokens/cli.ts",
     "test": "vitest run --passWithNoTests=false",
     "test:watch": "vitest",
