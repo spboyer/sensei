@@ -292,6 +292,7 @@ test('fixture: preserves unsupported link examples inside code', t => {
     '```md',
     '[split',
     'label](unapproved.md)',
+    '> [project]: ../README.md',
     '<img src="unapproved.png">',
     '```',
     '',
@@ -300,6 +301,23 @@ test('fixture: preserves unsupported link examples inside code', t => {
   generateCopilotPlugin(root);
   assert.equal(readFileSync(path.join(root, 'plugins', 'sensei', 'skills', 'sensei',
     'references', 'portability.md'), 'utf8'), content);
+});
+
+test('fixture: rejects blockquoted link definitions in generation and check mode', t => {
+  const root = fixture(t);
+  generateCopilotPlugin(root);
+  const before = snapshot(root);
+  for (const definition of [
+    '> [project]: ../README.md',
+    ' > > [project]:\n > > unapproved.md',
+  ]) {
+    put(root, 'references/portability.md', `${definition}\n\n[Read more][project]\n`);
+    for (const check of [false, true]) {
+      assert.throws(() => generateCopilotPlugin(root, { check }),
+        /Unsupported blockquoted link definition in references\/portability\.md/);
+      assert.deepEqual(snapshot(root), before);
+    }
+  }
 });
 
 test('fixture: rejects junctions and symlinks in input and output paths', t => {

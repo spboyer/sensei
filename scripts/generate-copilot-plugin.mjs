@@ -381,6 +381,9 @@ function rewriteLinks(root, source, text) {
       return line;
     }
     if (fence) return line;
+    if (/^ {0,3}>(?:[ \t]{0,4}>)*[ \t]{0,4}\[(?:\\.|[^\]\\])+\]:/.test(line)) {
+      throw new Error(`Unsupported blockquoted link definition in ${source}`);
+    }
     const definition = line.match(/^( {0,3}\[[^\]]+\]:\s*)(<[^>]+>|\S+)(.*)$/);
     if (definition) {
       return definition[1] + rewriteTarget(root, source, definition[2]) + definition[3];
