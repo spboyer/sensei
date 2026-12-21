@@ -267,7 +267,10 @@ class CommandLineTests(FixtureTestCase):
     def test_score_malformed_fixtures_exit_nonzero(self):
         skill = self.skills / "broken-frontmatter"
         skill.mkdir()
-        (skill / "SKILL.md").write_text("---\nname: broken-frontmatter\n\n## Rules\n", encoding="utf-8")
+        (skill / "SKILL.md").write_text(
+            '---\nname: broken-frontmatter\ndescription: "token---still-open"\n\n## Rules\n',
+            encoding="utf-8",
+        )
         write_skill(self.skills, "broken-triggers")
         (self.tests / "broken-triggers").mkdir()
         (self.tests / "broken-triggers" / "triggers.test.ts").write_text(

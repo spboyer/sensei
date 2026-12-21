@@ -411,7 +411,7 @@ def score_skill(
         return {"skill": skill_name, "error": f"SKILL.md not found at {skill_md}"}
 
     content = skill_md.read_text()
-    if content.startswith("---") and content.find("---", 3) == -1:
+    if content.startswith("---") and not re.search(r"^---[ \t]*\r?$", content[3:], re.MULTILINE):
         return {"skill": skill_name, "error": f"Unterminated frontmatter in {skill_md}"}
     frontmatter, body = parse_frontmatter(content)
 
