@@ -55,15 +55,15 @@ const installSections = [
   {
     id: 'pinned',
     collapsed: true,
-    title: 'Pinned release v1.6.4',
-    note: 'Clones the v1.6.4 tag with --depth 1 for a reproducible install. Project commands run from your project root.',
+    title: 'Pinned release v1.7.0',
+    note: 'Clones the v1.7.0 tag with --depth 1 for a reproducible install. Project commands run from your project root.',
     blocks: [
       {
         id: 'personal-bash',
         label: 'Personal, Bash',
         text: lines(
           'mkdir -p "$HOME/.copilot/skills"',
-          'git clone --branch v1.6.4 --depth 1 https://github.com/spboyer/sensei.git "$HOME/.copilot/skills/sensei"',
+          'git clone --branch v1.7.0 --depth 1 https://github.com/spboyer/sensei.git "$HOME/.copilot/skills/sensei"',
         ),
       },
       {
@@ -71,7 +71,7 @@ const installSections = [
         label: 'Personal, PowerShell',
         text: lines(
           String.raw`New-Item -ItemType Directory -Force "$HOME\.copilot\skills" | Out-Null`,
-          String.raw`git clone --branch v1.6.4 --depth 1 https://github.com/spboyer/sensei.git "$HOME\.copilot\skills\sensei"`,
+          String.raw`git clone --branch v1.7.0 --depth 1 https://github.com/spboyer/sensei.git "$HOME\.copilot\skills\sensei"`,
         ),
       },
       {
@@ -79,7 +79,7 @@ const installSections = [
         label: 'Project, Bash',
         text: lines(
           'mkdir -p .github/skills',
-          'git clone --branch v1.6.4 --depth 1 https://github.com/spboyer/sensei.git .github/skills/sensei',
+          'git clone --branch v1.7.0 --depth 1 https://github.com/spboyer/sensei.git .github/skills/sensei',
         ),
       },
       {
@@ -87,7 +87,7 @@ const installSections = [
         label: 'Project, PowerShell',
         text: lines(
           String.raw`New-Item -ItemType Directory -Force ".github\skills" | Out-Null`,
-          String.raw`git clone --branch v1.6.4 --depth 1 https://github.com/spboyer/sensei.git ".github\skills\sensei"`,
+          String.raw`git clone --branch v1.7.0 --depth 1 https://github.com/spboyer/sensei.git ".github\skills\sensei"`,
         ),
       },
     ],
@@ -189,8 +189,8 @@ const examples = [
       Install it as a Copilot CLI plugin (or with Git), install the CLI from GitHub Releases, or pin the GitHub Action.
     </p>
     <p class="mt-4 text-mid-gray max-w-2xl">
-      Version 1.6.4 includes calibrated authoring checks, evidence profiles,
-      host profiles, repository analysis, and stronger behavioral evaluation.
+      Version 1.7.0 adds marketplace installation, clearer incomplete scan
+      reporting, and stronger cross-platform validation.
       GitHub is the authoritative
       release channel; npm remains optional.
       <code>--root</code> selects your project; <code>--profile</code> selects
@@ -274,7 +274,7 @@ const examples = [
       <div class="bg-dark-gray p-6">
         <h3 class="text-lg font-semibold text-light-gray">GitHub Action</h3>
         <p class="mt-2 text-sm text-mid-gray leading-relaxed">
-          Add <code class="text-light-gray">spboyer/sensei@v1.6.4</code> to CI. The pinned Action ref runs its checked-out source, not npm.
+          Add <code class="text-light-gray">spboyer/sensei@v1.7.0</code> to CI. The pinned Action ref runs its checked-out source, not npm.
         </p>
       </div>
       <div class="bg-dark-gray p-6">
