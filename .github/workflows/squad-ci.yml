@@ -60,6 +60,10 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
 
+      - name: Test the GEPA scorer without the optimizer installed
+        working-directory: scripts/src/gepa
+        run: python -B -X utf8 -m unittest -v test_auto_evaluator.py
+
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.10'
         with:

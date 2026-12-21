@@ -186,6 +186,9 @@ uv run scripts/src/gepa/auto_evaluator.py score --skill my-skill --skills-dir sk
 
 # GEPA: Score all skills
 uv run scripts/src/gepa/auto_evaluator.py score-all --skills-dir skills --tests-dir tests
+
+# GEPA: Test the score-only path offline (stdlib only; no GEPA install or model calls)
+cd scripts/src/gepa && python -B -X utf8 -m unittest -v test_auto_evaluator.py
 ```
 
 ### Updating GitHub Actions pins
