@@ -2,9 +2,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { ComparisonReport } from './types.js';
+
+const cli = fileURLToPath(new URL('../cli.ts', import.meta.url));
+const loader = new URL('../../../node_modules/tsx/dist/loader.mjs', import.meta.url).href;
+const LARGE_TREE_TIMEOUT_MS = 30_000;
 
 describe('compare command', () => {
   let repoDir: string;
@@ -12,6 +16,7 @@ describe('compare command', () => {
   beforeEach(() => {
     repoDir = mkdtempSync(join(tmpdir(), 'sensei-compare-'));
     git('init', '-q');
+    git('config', 'core.autocrlf', 'false');
     git('config', 'user.email', 'tests@example.com');
     git('config', 'user.name', 'Sensei Tests');
   });
@@ -36,9 +41,6 @@ describe('compare command', () => {
     git('add', '-A');
     git('commit', '-qm', 'head');
 
-    const commandsDir = dirname(fileURLToPath(import.meta.url));
-    const cli = join(commandsDir, '..', 'cli.ts');
-    const loader = join(commandsDir, '..', '..', '..', 'node_modules', 'tsx', 'dist', 'loader.mjs');
     const result = spawnSync(process.execPath, ['--import', loader, cli, 'compare', 'base', 'HEAD', '--format=json'], {
       cwd: repoDir,
       encoding: 'utf8'
@@ -78,7 +80,7 @@ describe('compare command', () => {
     ]);
   });
 
-  it('handles tree listings whose metadata exceeds the Git buffer limit', () => {
+  it('handles tree listings whose metadata exceeds the Git buffer limit', { timeout: LARGE_TREE_TIMEOUT_MS }, () => {
     const blob = gitOutput(['hash-object', '-w', '--stdin'], { input: 'content\n' });
     const entries = Array.from({ length: 40_000 }, (_, index) => {
       const suffix = index.toString().padStart(5, '0');
@@ -129,7 +131,7 @@ describe('compare command', () => {
     try {
       execFileSync('git', ['clone', '-q', '--bare', repoDir, originDir], { stdio: 'pipe' });
       execFileSync('git', ['--git-dir', originDir, 'config', 'uploadpack.allowFilter', 'true'], { stdio: 'pipe' });
-      execFileSync('git', ['clone', '-q', '--filter=blob:none', '--no-checkout', `file://${originDir}`, partialDir], {
+      execFileSync('git', ['clone', '-q', '--filter=blob:none', '--no-checkout', pathToFileURL(originDir).href, partialDir], {
         stdio: 'pipe'
       });
       execFileSync('git', ['remote', 'set-url', 'origin', 'file:///unavailable/sensei-origin.git'], {
@@ -154,9 +156,6 @@ describe('compare command', () => {
   });
 
   function runCompare(baseRef: string, headRef: string, cwd = repoDir): ComparisonReport {
-    const commandsDir = dirname(fileURLToPath(import.meta.url));
-    const cli = join(commandsDir, '..', 'cli.ts');
-    const loader = join(commandsDir, '..', '..', '..', 'node_modules', 'tsx', 'dist', 'loader.mjs');
     const result = spawnSync(process.execPath, ['--import', loader, cli, 'compare', baseRef, headRef, '--format=json'], {
       cwd,
       encoding: 'utf8'

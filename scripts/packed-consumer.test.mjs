@@ -29,8 +29,8 @@ function run(command, args, cwd, env = process.env) {
   return result;
 }
 
-function successful(result) {
-  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+function successful(result, step = 'subprocess') {
+  assert.equal(result.status, 0, `${step}:\n${result.stdout}\n${result.stderr}`);
   return result.stdout;
 }
 
@@ -127,6 +127,7 @@ function environment(workspace, cache) {
     ...env, HOME: workspace, USERPROFILE: workspace,
     npm_config_cache: cache,
     npm_config_registry: 'http://127.0.0.1:9/',
+    npm_config_replace_registry_host: 'never',
     npm_config_userconfig: join(workspace, 'empty-user.npmrc'),
     npm_config_globalconfig: join(workspace, 'empty-global.npmrc'),
     npm_config_audit: 'false', npm_config_fund: 'false', npm_config_offline: 'true',
@@ -169,8 +170,8 @@ test('packed npm artifact works as an isolated offline consumer', () => {
       const cache = successful(run(process.execPath, [npmCli, 'config', 'get', 'cache'], root)).trim();
       const env = environment(workspace, cache);
       const npm = (args, cwd, settings = env) => run(process.execPath, [npmCli, ...args], cwd, settings);
-      successful(npm(['ci', '--prefix', 'scripts', '--offline', '--no-audit', '--fund=false'], checkout));
-      const pack = JSON.parse(successful(npm(['pack', '--json', '--offline'], checkout)))[0];
+      successful(npm(['ci', '--prefix', 'scripts', '--offline', '--no-audit', '--fund=false'], checkout), 'offline source install');
+      const pack = JSON.parse(successful(npm(['pack', '--json', '--offline'], checkout), 'offline pack'))[0];
       const tarball = join(checkout, pack.filename);
       const manifest = JSON.parse(readFileSync(join(checkout, 'package.json'), 'utf8'));
       const sourceLock = JSON.parse(readFileSync(join(checkout, 'scripts', 'package-lock.json'), 'utf8'));
@@ -195,7 +196,7 @@ test('packed npm artifact works as an isolated offline consumer', () => {
       const cold = npm(install, consumer, environment(workspace, join(workspace, 'empty-cache')));
       assert.notEqual(cold.status, 0, 'install unexpectedly succeeded with an empty cache');
       assert.match(`${cold.stdout}\n${cold.stderr}`, /ENOTCACHED|cache mode is 'only-if-cached'/i);
-      successful(npm(install, consumer));
+      successful(npm(install, consumer), 'offline packed consumer install');
 
       const skill = join(consumer, 'example-skill');
       mkdirSync(skill);

@@ -150,6 +150,10 @@ See `references/mcp-integration.md` for patterns.
 
 ## Testing Changes
 
+From the repository root, run `npm ci --prefix scripts` and `npm run validate` on
+Linux or Windows. Pull request CI runs the same gate on Ubuntu with Node.js 22
+(`test`) and on Windows with Node.js 24 (`test-windows`).
+
 ```bash
 # Restore locked validation dependencies (first time or after lockfile changes)
 npm ci --prefix scripts
