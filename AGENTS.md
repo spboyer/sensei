@@ -181,6 +181,9 @@ npm run tokens -- analyze . --root .
 # Run only the Vitest unit tests
 cd scripts && npm test
 
+# Replay a failing property test with the seed and path it printed
+cd scripts && SENSEI_PROPERTY_SEED=<seed> SENSEI_PROPERTY_PATH=<path> npx vitest run src/properties.test.ts -t "<test name>"
+
 # GEPA: Score a skill (no LLM calls)
 uv run scripts/src/gepa/auto_evaluator.py score --skill my-skill --skills-dir skills --tests-dir tests
 

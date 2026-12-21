@@ -629,6 +629,20 @@ To verify just the installed npm artifact after that restore, run
 `node --test scripts/packed-consumer.test.mjs`. It packs a disposable checkout
 and installs the tarball offline; it does not build in or modify the source tree.
 
+Property tests in `scripts/src/properties.test.ts` use `fast-check` with a fixed
+seed and 100 generated cases per property for profile aggregation, quoted
+frontmatter scalars, and path containment. A failure prints the counterexample
+and a line such as `{ seed: 98, path: "3:1:1", endOnFailure: true }`. Replay
+it locally with that seed and path, filtering to the failing test name:
+
+```bash
+cd scripts
+SENSEI_PROPERTY_SEED=98 SENSEI_PROPERTY_PATH="3:1:1" npx vitest run src/properties.test.ts -t "rejects paths"
+```
+
+In PowerShell, set `$env:SENSEI_PROPERTY_SEED` and `$env:SENSEI_PROPERTY_PATH`
+first. Omitting the path reruns the full seeded sequence.
+
 Run `npm --prefix scripts run check:exports` to check unused TypeScript exports
 under `scripts/src` offline after installing dependencies. Knip maps the root
 `package.json` exports and bin to their TypeScript sources, preserving public
