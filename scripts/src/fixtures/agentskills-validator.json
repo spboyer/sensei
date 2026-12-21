@@ -2,32 +2,126 @@
   "source": "https://github.com/agentskills/agentskills",
   "commit": "83021e2be457a9b6679148719c1f6074f0ad975e",
   "validator": "skills-ref/src/skills_ref/validator.py",
-  "capturedAt": "2026-11-13",
   "cases": [
     {
       "id": "minimal-portable",
-      "fields": {
-        "name": "sample-skill",
-        "description": "A sample skill."
-      },
+      "directory": "sample-skill",
+      "content": "---\nname: sample-skill\ndescription: A sample skill.\n---\n",
       "valid": true
     },
     {
       "id": "unknown-top-level-field",
-      "fields": {
-        "name": "sample-skill",
-        "description": "A sample skill.",
-        "model": "host-specific"
-      },
+      "directory": "sample-skill",
+      "content": "---\nname: sample-skill\ndescription: A sample skill.\nmodel: host-specific\n---\n",
       "valid": false
     },
     {
       "id": "consecutive-hyphens",
-      "fields": {
-        "name": "sample--skill",
-        "description": "A sample skill."
-      },
+      "directory": "sample--skill",
+      "content": "---\nname: sample--skill\ndescription: A sample skill.\n---\n",
       "valid": false
+    },
+    {
+      "id": "missing-name",
+      "directory": "sample-skill",
+      "content": "---\ndescription: A sample skill.\n---\n",
+      "valid": false
+    },
+    {
+      "id": "missing-description",
+      "directory": "sample-skill",
+      "content": "---\nname: sample-skill\n---\n",
+      "valid": false
+    },
+    {
+      "id": "name-sequence",
+      "directory": "sample-skill",
+      "content": "---\nname:\n  - sample-skill\ndescription: A sample skill.\n---\n",
+      "valid": false
+    },
+    {
+      "id": "description-mapping",
+      "directory": "sample-skill",
+      "content": "---\nname: sample-skill\ndescription:\n  summary: text\n---\n",
+      "valid": false
+    },
+    {
+      "id": "numeric-description",
+      "directory": "sample-skill",
+      "content": "---\nname: sample-skill\ndescription: 123\n---\n",
+      "valid": true
+    },
+    {
+      "id": "empty-description",
+      "directory": "sample-skill",
+      "content": "---\nname: sample-skill\ndescription: ''\n---\n",
+      "valid": false
+    },
+    {
+      "id": "name-with-digits",
+      "directory": "sample-42",
+      "content": "---\nname: sample-42\ndescription: A sample skill.\n---\n",
+      "valid": true
+    },
+    {
+      "id": "unicode-name",
+      "directory": "caf\u00e9",
+      "content": "---\nname: \"caf\\u00e9\"\ndescription: A sample skill.\n---\n",
+      "valid": true
+    },
+    {
+      "id": "uppercase-name",
+      "directory": "Sample-skill",
+      "content": "---\nname: Sample-skill\ndescription: A sample skill.\n---\n",
+      "valid": false
+    },
+    {
+      "id": "underscore-name",
+      "directory": "sample_skill",
+      "content": "---\nname: sample_skill\ndescription: A sample skill.\n---\n",
+      "valid": false
+    },
+    {
+      "id": "leading-hyphen",
+      "directory": "-sample-skill",
+      "content": "---\nname: -sample-skill\ndescription: A sample skill.\n---\n",
+      "valid": false
+    },
+    {
+      "id": "directory-mismatch",
+      "directory": "other-skill",
+      "content": "---\nname: sample-skill\ndescription: A sample skill.\n---\n",
+      "valid": false
+    },
+    {
+      "id": "description-at-limit",
+      "directory": "sample-skill",
+      "content": "---\nname: sample-skill\ndescription: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n---\n",
+      "valid": true
+    },
+    {
+      "id": "description-over-limit",
+      "directory": "sample-skill",
+      "content": "---\nname: sample-skill\ndescription: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n---\n",
+      "valid": false
+    },
+    {
+      "id": "quoted-scalars",
+      "directory": "sample-skill",
+      "content": "---\nname: 'sample-skill'\ndescription: \"123: quoted # text\"\n---\n",
+      "valid": true
+    },
+    {
+      "id": "literal-description",
+      "directory": "sample-skill",
+      "content": "---\nname: sample-skill\ndescription: |-\n  First line.\n  Second line.\n---\n",
+      "valid": true
+    },
+    {
+      "id": "folded-description",
+      "directory": "sample-skill",
+      "content": "---\nname: sample-skill\ndescription: >-\n  First line.\n  Second line.\n---\n",
+      "valid": true
     }
   ]
 }
