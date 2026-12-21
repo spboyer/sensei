@@ -98,10 +98,13 @@ def check_trigger(prompt: str, keywords: list[str]) -> tuple[bool, list[str], fl
 
 _QUOTES = "\"'`"
 _ESCAPES = {"n": "\n", "r": "\r", "t": "\t"}
+# A "/" after these characters or keywords starts a regex literal rather than a division.
+_REGEX_PRECEDERS = set("(,=:[!&|?{};+-*%<>~^")
+_REGEX_KEYWORDS = {"return", "typeof", "case", "do", "else", "in", "of", "void", "yield", "await", "delete", "new"}
 
 
-def _read_string(content: str, start: int) -> tuple[str | None, int]:
-    """Read the string literal opening at ``start``; return (value, end) or (None, len) if unterminated."""
+def _read_string(content: str, start: int) -> tuple[str, int]:
+    """Read the string literal opening at ``start``; return (value, end)."""
     quote = content[start]
     chars = []
     i = start + 1
@@ -115,52 +118,101 @@ def _read_string(content: str, start: int) -> tuple[str | None, int]:
         else:
             chars.append(ch)
             i += 1
-    return None, len(content)
+    raise ValueError(f"Unterminated string literal at offset {start}")
 
 
-def _mask_code(content: str) -> tuple[str, str]:
-    """Blank comments and string literals without moving offsets.
+def _regex_end(content: str, start: int) -> int | None:
+    """Return the end of the regex literal opening at ``start``, or None if it is not one."""
+    in_class = False
+    i = start + 1
+    while i < len(content) and content[i] != "\n":
+        ch = content[i]
+        if ch == "\\":
+            i += 2
+            continue
+        if ch == "[":
+            in_class = True
+        elif ch == "]":
+            in_class = False
+        elif ch == "/" and not in_class:
+            i += 1
+            while i < len(content) and content[i].isalpha():
+                i += 1
+            return i
+        i += 1
+    return None
 
-    Returns (without_comments, code_only); string literals survive only in the first.
+
+def _starts_regex(code: list[str], start: int) -> bool:
+    i = start - 1
+    while i >= 0 and code[i].isspace():
+        i -= 1
+    if i < 0 or code[i] in _REGEX_PRECEDERS:
+        return True
+    word_end = i + 1
+    while i >= 0 and (code[i].isalnum() or code[i] in "_$"):
+        i -= 1
+    return "".join(code[i + 1 : word_end]) in _REGEX_KEYWORDS
+
+
+def _lex(content: str) -> tuple[str, dict[int, tuple[str, int]]]:
+    """Blank comments, strings, and regex literals in place, keeping offsets.
+
+    Returns (code_only, strings) where ``strings`` maps each string literal's start
+    offset to its (value, end). Unterminated strings or block comments raise ValueError.
     """
-    without_comments = list(content)
-    code_only = list(content)
+    code = list(content)
+    strings: dict[int, tuple[str, int]] = {}
 
-    def blank(begin: int, end: int, *targets: list[str]) -> None:
-        for target in targets:
-            for j in range(begin, end):
-                if target[j] not in "\r\n":
-                    target[j] = " "
+    def blank(begin: int, end: int) -> None:
+        for j in range(begin, end):
+            if code[j] not in "\r\n":
+                code[j] = " "
 
     i = 0
+    after_literal = False
     while i < len(content):
-        if content[i] in _QUOTES:
-            _, end = _read_string(content, i)
-            blank(i, end, code_only)
-            i = end
+        ch = content[i]
+        if ch in _QUOTES:
+            value, end = _read_string(content, i)
+            strings[i] = (value, end)
+            after_literal = True
         elif content.startswith("//", i):
             end = content.find("\n", i)
             end = len(content) if end == -1 else end
-            blank(i, end, without_comments, code_only)
-            i = end
         elif content.startswith("/*", i):
             end = content.find("*/", i + 2)
-            end = len(content) if end == -1 else end + 2
-            blank(i, end, without_comments, code_only)
-            i = end
+            if end == -1:
+                raise ValueError(f"Unterminated block comment at offset {i}")
+            end += 2
+        elif (
+            ch == "/"
+            and not after_literal
+            and _starts_regex(code, i)
+            and (end := _regex_end(content, i)) is not None
+        ):
+            after_literal = True
         else:
+            if not ch.isspace():
+                after_literal = False
             i += 1
-    return "".join(without_comments), "".join(code_only)
+            continue
+        blank(i, end)
+        i = end
+    return "".join(code), strings
 
 
 def parse_trigger_arrays(test_file: Path) -> dict:
     """Parse shouldTrigger/shouldNotTrigger arrays from a triggers.test.ts file.
 
-    A small lexer skips comments and string contents, so commented-out arrays are
-    ignored and brackets inside prompts do not close the array.
+    A small lexer skips comments, strings, and regex literals, so commented-out
+    arrays are ignored and brackets inside prompts do not close the array.
     """
     content = test_file.read_text()
-    without_comments, code_only = _mask_code(content)
+    try:
+        code_only, literals = _lex(content)
+    except ValueError as exc:
+        raise ValueError(f"{exc} in {test_file}") from exc
     result = {"should_trigger": [], "should_not_trigger": []}
 
     # Match arrays like: shouldTrigger = ["...", "..."] or const shouldTriggerPrompts = [...]
@@ -174,17 +226,14 @@ def parse_trigger_arrays(test_file: Path) -> dict:
         strings = []
         depth = 1
         i = match.end()
-        while i < len(without_comments) and depth > 0:
-            ch = without_comments[i]
-            if ch in _QUOTES:
-                value, i = _read_string(without_comments, i)
-                if value is None:
-                    break
+        while i < len(code_only) and depth > 0:
+            if i in literals:
+                value, i = literals[i]
                 strings.append(value)
                 continue
-            if ch == "[":
+            if code_only[i] == "[":
                 depth += 1
-            elif ch == "]":
+            elif code_only[i] == "]":
                 depth -= 1
             i += 1
         if depth > 0:

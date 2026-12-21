@@ -160,11 +160,25 @@ class TriggerDiscoveryTests(FixtureTestCase):
             ["fetch https://example.com/invoice", "say 'hello' /* twice */", "it's escaped"],
         )
 
-    def test_unterminated_string_in_array_is_an_error(self):
+    def test_regex_literals_do_not_hide_declarations(self):
         path = self.root / "triggers.test.ts"
-        path.write_text('const shouldTrigger = ["never closed];\n', encoding="utf-8")
-        with self.assertRaisesRegex(ValueError, "Unterminated should_trigger array"):
-            ae.parse_trigger_arrays(path)
+        path.write_text(
+            'const quote = /"[\\]]/g;\nconst ratio = width / 2 / "x".length;\n'
+            'const shouldTrigger = ["live prompt"];\n',
+            encoding="utf-8",
+        )
+        self.assertEqual(ae.parse_trigger_arrays(path)["should_trigger"], ["live prompt"])
+
+    def test_unterminated_string_or_comment_is_an_error(self):
+        path = self.root / "triggers.test.ts"
+        for content, message in (
+            ('const shouldTrigger = ["never closed];\n', "Unterminated string literal"),
+            ('/* never closed\nconst shouldTrigger = ["hidden"];\n', "Unterminated block comment"),
+        ):
+            with self.subTest(message=message):
+                path.write_text(content, encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, message):
+                    ae.parse_trigger_arrays(path)
 
     def test_unterminated_array_is_an_error(self):
         path = self.root / "triggers.test.ts"
