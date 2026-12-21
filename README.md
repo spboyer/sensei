@@ -79,10 +79,29 @@ Sensei implements the "Ralph Wiggum" technique:
 
 ## Install
 
-Cloning from GitHub needs only Git: no Node.js, npm, or published Sensei package.
-Copilot discovers the skill because the clone directory is `sensei` inside a
-skills folder. `git clone` refuses a non-empty destination, so an existing install
-is never overwritten.
+### Copilot CLI plugin (recommended)
+
+```bash
+copilot plugin marketplace add spboyer/sensei
+copilot plugin install sensei@sensei
+```
+
+The plugin carries the skill and references only: no Node.js or npm, and no
+engine. CLI-backed steps (`score`, `analyze`, `check`) need a separately installed
+`sensei` on `PATH`; use the
+[checksum-verified install](references/distribution.md#install-the-sensei-engine)
+or stop those steps. The `v1.6.4` tag predates the plugin; pin it with the Git
+clone below. Verify and remove: [distribution](references/distribution.md#copilot-cli-plugin).
+
+> **Duplicate skills:** the first `sensei` found wins, so a personal or project
+> copy (Git clone or `npx`) silently shadows the plugin. Check `source` and `path`
+> in `copilot skill list --json`; remove or rename the other copy yourself.
+
+### Git checkout (fallback)
+
+Needs only Git. Copilot discovers the skill because the clone directory is `sensei`
+inside a skills folder. `git clone` refuses a non-empty destination, so an existing
+install is never overwritten.
 
 **Personal skills** (all projects):
 
@@ -118,7 +137,7 @@ git clone --branch v1.6.4 --depth 1 https://github.com/spboyer/sensei.git "$HOME
 git clone --branch v1.6.4 --depth 1 https://github.com/spboyer/sensei.git "$HOME\.copilot\skills\sensei"
 ```
 
-**Alternative:** `npx skills add spboyer/sensei`. This npm-hosted installer fetches
+**Optional:** `npx skills add spboyer/sensei`. This npm-hosted installer fetches
 the skill content from GitHub; it is separate from the `@spboyer/sensei` npm CLI,
 which may lag GitHub releases.
 
@@ -329,7 +348,7 @@ automatically.
 
 ### Required
 
-1. **Node.js 22.x (22.12.0+), 24.x, or 26.0.0+** - For running the current source CLI and contributor toolchain
+1. **Node.js 22.x (22.12.0+), 24.x, or 26.0.0+** - For the `sensei` engine, source CLI, and contributor toolchain; not the plugin
    ```bash
    node --version
    ```
@@ -349,23 +368,19 @@ automatically.
 
 #### Skill Installation
 
-See [Install](#install) for Git commands. The personal location is not a guarantee
+See [Install](#install) for plugin and Git commands. The personal location is not a guarantee
 of cloud availability; check the [surface/location matrix](references/portability.md)
 and [source bundles](references/distribution.md). To run the bundled token CLI from
-an installed skill, restore its dependencies first:
+a Git-checkout skill, restore its dependencies first:
 
 ```bash
 cd ~/.copilot/skills/sensei && npm ci --prefix scripts
 ```
 
-Invoke with:
-```
-Run sensei on my-skill-name
-```
-
 #### Install the CLI from a GitHub Release
 
-For CLI use without npm registry publication:
+For CLI use without npm registry publication. This one-line form skips the
+[checksum check](references/distribution.md#install-the-sensei-engine):
 
 ```bash
 npm install --global https://github.com/spboyer/sensei/releases/download/v1.6.4/spboyer-sensei-1.6.4.tgz
@@ -375,7 +390,9 @@ sensei check .
 #### Verify Installation
 
 ```bash
+# Git checkout
 cd ~/.copilot/skills/sensei && npm run tokens -- check
+# Engine
 sensei check .
 ```
 
@@ -617,6 +634,13 @@ and installs the tarball offline; it does not build in or modify the source tree
 3. Test tokens: `npm run tokens -- check`
 4. Test on a sample skill before committing
 
+### Plugin Packaging and Local Testing
+
+Never hand-edit the generated Copilot plugin; regenerate and check it per
+[plugin packaging](references/distribution.md#plugin-packaging). A checkout added
+by absolute path registers as `sensei` too, so check
+`copilot plugin marketplace list` first.
+
 ### Adding New Scoring Rules
 
 1. Document the rule in `references/scoring.md`
@@ -641,7 +665,7 @@ Open an issue with skill name, starting state, and `git log --oneline -10`.
 ## References
 
 - [Ralph Loop Pattern](references/loop.md) - Sensei's iterative improvement workflow
-- [Distribution](references/distribution.md) - Commit-pinned source bundles
+- [Distribution](references/distribution.md) - Plugin install, engine releases, and source bundles
 - [Behavioral Evaluation](references/evaluation.md) - Trusted adapters and observed evidence
 - [Adapter Mappings](references/adapters.md) - Copilot/Vally and Promptfoo mappings
 - [Aspire Pilot](docs/pilots/aspire-skills-2026-11-13.md) - Corpus results and false-positive controls

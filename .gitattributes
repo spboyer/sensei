@@ -1,0 +1,5 @@
+# Generated plugin and its contract are byte-identical across platforms.
+plugins/sensei/** text eol=lf
+.github/plugin/marketplace.json text eol=lf
+scripts/generate-copilot-plugin.mjs text eol=lf
+scripts/generate-copilot-plugin.test.mjs text eol=lf

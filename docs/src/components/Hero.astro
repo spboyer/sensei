@@ -1,21 +1,44 @@
 ---
 const copyIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="0" ry="0"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
-const installCommands = [
+const installGroups = [
   {
-    id: 'bash',
-    label: 'Bash',
-    text: [
-      'mkdir -p "$HOME/.copilot/skills"',
-      'git clone https://github.com/spboyer/sensei.git "$HOME/.copilot/skills/sensei"',
-    ].join('\n'),
+    id: 'plugin',
+    intro: 'Install in Copilot CLI from the repository-hosted plugin marketplace:',
+    blocks: [
+      {
+        id: 'copilot',
+        label: 'Copilot CLI',
+        copyLabel: 'Copy Copilot CLI plugin install commands',
+        text: [
+          'copilot plugin marketplace add spboyer/sensei',
+          'copilot plugin install sensei@sensei',
+        ].join('\n'),
+      },
+    ],
   },
   {
-    id: 'powershell',
-    label: 'PowerShell',
-    text: [
-      String.raw`New-Item -ItemType Directory -Force "$HOME\.copilot\skills" | Out-Null`,
-      String.raw`git clone https://github.com/spboyer/sensei.git "$HOME\.copilot\skills\sensei"`,
-    ].join('\n'),
+    id: 'git',
+    intro: 'Fallback: install the skill with Git (personal skills, all projects):',
+    blocks: [
+      {
+        id: 'bash',
+        label: 'Bash',
+        copyLabel: 'Copy Git fallback Bash install commands',
+        text: [
+          'mkdir -p "$HOME/.copilot/skills"',
+          'git clone https://github.com/spboyer/sensei.git "$HOME/.copilot/skills/sensei"',
+        ].join('\n'),
+      },
+      {
+        id: 'powershell',
+        label: 'PowerShell',
+        copyLabel: 'Copy Git fallback PowerShell install commands',
+        text: [
+          String.raw`New-Item -ItemType Directory -Force "$HOME\.copilot\skills" | Out-Null`,
+          String.raw`git clone https://github.com/spboyer/sensei.git "$HOME\.copilot\skills\sensei"`,
+        ].join('\n'),
+      },
+    ],
   },
 ];
 ---
@@ -34,27 +57,32 @@ const installCommands = [
       and compare observed results against a baseline.
     </p>
     <div class="mt-12">
-      <p class="text-sm text-mid-gray">Install with Git, the only tool the skill needs (personal skills, all projects):</p>
-      <div class="mt-4 space-y-3">
-        {installCommands.map((c) => (
-          <div role="group" aria-labelledby={`hero-${c.id}-label`}>
-            <p id={`hero-${c.id}-label`} class="mb-1 text-xs uppercase tracking-wide text-mid-gray">{c.label}</p>
-            <div class="flex w-fit max-w-full items-stretch bg-dark-gray border border-mid-gray/20 font-mono text-sm">
-              <pre class="min-w-0 overflow-x-auto px-5 py-3 text-light-gray" tabindex="0"><code id={`hero-${c.id}-cmd`} class="select-all">{c.text}</code></pre>
-              <button
-                type="button"
-                data-hero-copy={`hero-${c.id}-cmd`}
-                class="shrink-0 px-4 border-l border-mid-gray/20 text-mid-gray hover:text-orange-accent transition-colors cursor-pointer"
-                aria-label={`Copy ${c.label} install commands`}
-              >
-                <Fragment set:html={copyIcon} />
-              </button>
-            </div>
+      {installGroups.map((g, i) => (
+        <div class={i > 0 ? 'mt-8' : undefined}>
+          <p class="text-sm text-mid-gray">{g.intro}</p>
+          <div class="mt-4 space-y-3">
+            {g.blocks.map((c) => (
+              <div role="group" aria-labelledby={`hero-${c.id}-label`}>
+                <p id={`hero-${c.id}-label`} class="mb-1 text-xs uppercase tracking-wide text-mid-gray">{c.label}</p>
+                <div class="flex w-fit max-w-full items-stretch bg-dark-gray border border-mid-gray/20 font-mono text-sm">
+                  <pre class="min-w-0 overflow-x-auto px-5 py-3 text-light-gray" tabindex="0"><code id={`hero-${c.id}-cmd`} class="select-all">{c.text}</code></pre>
+                  <button
+                    type="button"
+                    data-hero-copy={`hero-${c.id}-cmd`}
+                    class="shrink-0 px-4 border-l border-mid-gray/20 text-mid-gray hover:text-orange-accent transition-colors cursor-pointer"
+                    aria-label={c.copyLabel}
+                  >
+                    <Fragment set:html={copyIcon} />
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
-      <p class="mt-4 text-sm text-mid-gray">
-        Project install, pinned release, and the npx alternative are in
+        </div>
+      ))}
+      <p class="mt-4 text-sm text-mid-gray max-w-xl leading-relaxed">
+        Both install the skill only; the <code class="text-light-gray">sensei</code> CLI is a separate
+        GitHub Release install. The CLI install, project install, pinned release, and the npx alternative are in
         <a class="text-orange-accent" href="#quick-start">Quick Start</a>.
       </p>
       <p class="sr-only" role="status" id="hero-copy-status"></p>
