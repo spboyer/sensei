@@ -1,0 +1,44 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Footer from '../components/Footer.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const repo = 'https://github.com/spboyer/sensei/blob/main';
+---
+
+<BaseLayout title="Contributing to Sensei" description="Run the Sensei validation gate locally and reproduce CI failures.">
+  <main class="mx-auto max-w-4xl px-6 py-20">
+    <a class="text-orange-accent" href={`${base}/`}>Sensei home</a>
+    <h1 class="mt-6 text-4xl font-bold tracking-tight">Contributing to Sensei</h1>
+    <p class="mt-4 text-mid-gray">
+      Run the full gate before opening a pull request. CI runs it on Ubuntu
+      with Node.js 22 (<code>test</code>) and Windows with Node.js 24
+      (<code>test-windows</code>).
+    </p>
+    <pre class="mt-6 overflow-x-auto border border-mid-gray/20 bg-dark-gray p-5 text-sm"><code>{'npm ci --prefix scripts\nnpm run validate'}</code></pre>
+
+    <h2 class="mt-10 text-2xl font-semibold">Focused checks</h2>
+    <ul class="mt-4 list-disc space-y-3 pl-6 text-mid-gray">
+      <li><code>npm --prefix scripts run typecheck:tests</code> checks test sources without emitting files.</li>
+      <li><code>npm --prefix scripts run check:exports</code> detects unused internal exports without treating public entry points as unused.</li>
+      <li><code>npm run self-check</code> validates Sensei's portable frontmatter and token budgets. Advisory findings do not fail it.</li>
+      <li>
+        The full gate enforces the
+        <a class="text-orange-accent" href={`${repo}/AGENTS.md#corecli-import-boundary`}>core/CLI import boundary</a>
+        and checks <a class="text-orange-accent" href={`${repo}/AGENTS.md#updating-github-actions-pins`}>full-commit GitHub Actions pins</a>.
+      </li>
+      <li>
+        The separate GEPA CI matrix runs score-only tests without the optimizer
+        and verifies the <a class="text-orange-accent" href={`${repo}/references/configuration.md#optional-gepa-optimization`}>hash-locked optimizer environment</a>
+        on Linux and Windows with Python 3.10 through 3.12.
+      </li>
+    </ul>
+    <p class="mt-6 text-mid-gray">
+      To replay a property-test counterexample, use the printed seed and path
+      with <code>SENSEI_PROPERTY_SEED</code> and <code>SENSEI_PROPERTY_PATH</code>,
+      and filter to the failing test name. See the
+      <a class="text-orange-accent" href={`${repo}/README.md#running-validation`}>validation and replay commands</a>.
+    </p>
+  </main>
+  <Footer />
+</BaseLayout>

@@ -5,7 +5,7 @@ interface Props {
 }
 
 const { title = 'Sensei', description = 'Validate Agent Skills across portable compliance, host compatibility, resources, behavior, safety, and lifecycle evidence.' } = Astro.props;
-const canonicalURL = 'https://spboyer.github.io/sensei';
+const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 const ogImage = 'https://spboyer.github.io/sensei/og-image.png';
 ---
 
