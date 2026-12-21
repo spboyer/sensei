@@ -26,8 +26,84 @@ const contracts = [
 ];
 
 test('validation contract inventory matches package.json', () => {
+  assert.ok(packageJson.scripts.validate.split(' && ').includes('npm run self-check'),
+    'package.json validate must invoke the canonical skill self-check');
   assert.equal(contractArgs[0], 'scripts/validate-contracts.mjs', 'package.json validate must invoke the contract runner');
   assert.deepEqual(contractArgs.slice(1), contracts, 'package.json validate contracts must match the test inventory');
+});
+
+test('self-check enforces configured budgets and portable frontmatter, not advisories', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'sensei-self-check-worktree-'));
+  try {
+    const fixtureScripts = join(root, 'scripts');
+    const nested = join(root, 'references', 'nested');
+    const skill = join(root, 'SKILL.md');
+    const config = join(root, '.token-limits.json');
+    const reference = join(nested, 'guide.md');
+    await Promise.all([mkdir(fixtureScripts), mkdir(nested, { recursive: true })]);
+    await Promise.all([
+      ...['package.json', '.token-limits.json', 'SKILL.md', 'scripts/check-portable-skill.mjs']
+        .map(path => copyFile(join(repositoryRoot, path), join(root, path))),
+      symlink(join(repositoryRoot, 'scripts', 'src'), join(fixtureScripts, 'src'), 'junction'),
+      symlink(join(repositoryRoot, 'scripts', 'node_modules'), join(fixtureScripts, 'node_modules'), 'junction'),
+      writeFile(reference, '# Guide\n'),
+      writeFile(join(root, 'README.md'), '# Out of scope\n'.repeat(5000)),
+    ]);
+
+    const run = () => {
+      const result = spawnSync('npm --offline run self-check', { cwd: root, encoding: 'utf8', shell: true });
+      assert.ifError(result.error);
+      return { ...result, output: `${result.stdout}\n${result.stderr}` };
+    };
+    const canonical = run();
+    assert.equal(canonical.status, 0, canonical.output);
+    assert.match(canonical.stdout, /^SKILL\.md\s+\d+\s+5000\s+/m);
+    assert.match(canonical.stdout, /^references\/nested\/guide\.md\s+\d+\s+2000\s+/m);
+    assert.doesNotMatch(canonical.stdout, /README\.md/);
+    assert.match(canonical.stdout, /SKILL\.md passes portable spec checks/);
+
+    await writeFile(skill, '---\nname: sensei\ndescription: Validate skill frontmatter.\n---\n');
+    const advisory = run();
+    assert.equal(advisory.status, 0, advisory.output);
+    assert.match(advisory.stdout, /SKILL\.md advisory \[license-recommendation\]/);
+    assert.match(advisory.stdout, /SKILL\.md advisory \[version-recommendation\]/);
+    assert.match(advisory.stdout, /SKILL\.md advisory \[cross-model-trigger-format\]/);
+    assert.equal(advisory.stderr, '');
+
+    await writeFile(reference, 'word '.repeat(2000));
+    const overBudget = run();
+    assert.equal(overBudget.status, 1, overBudget.output);
+    assert.match(overBudget.stdout, /references\/nested\/guide\.md: \d+ tokens \(\d+ over limit of 2000\)/);
+    await writeFile(reference, '# Guide\n');
+
+    for (const [name, description, diagnostic] of [
+      ['wrong-skill', 'Validate skill frontmatter.',
+        /portable spec error \[spec-dir-match\]: Directory "sensei" does not match skill name "wrong-skill"/],
+      ['sensei', 'false', /portable spec error \[spec-frontmatter\]: .*description \(must be a string\)/],
+      ['sensei', 'x'.repeat(1025), /portable spec error \[spec-description\]: Description exceeds 1024 char limit/],
+    ]) {
+      await writeFile(skill, `---\nname: ${name}\ndescription: ${description}\n---\n`);
+      const invalid = run();
+      assert.equal(invalid.status, 1, invalid.output);
+      assert.match(invalid.stderr, diagnostic);
+    }
+    await copyFile(join(repositoryRoot, 'SKILL.md'), skill);
+
+    const unreadable = join(nested, 'unreadable.md');
+    await symlink(join(root, 'missing-target'), unreadable, 'junction');
+    const partial = run();
+    assert.equal(partial.status, 1, partial.output);
+    assert.match(partial.stdout, /scan incomplete \(1 unreadable\)/);
+    assert.match(partial.stderr, /Error reading .*unreadable\.md: ENOENT/);
+    await rm(unreadable);
+
+    await writeFile(config, '{"defaults":{"SKILL.md":-1}}');
+    const invalidConfig = run();
+    assert.equal(invalidConfig.status, 1, invalidConfig.output);
+    assert.match(invalidConfig.stderr, /Invalid token limits config at .*\.token-limits\.json: defaults\["SKILL\.md"\] must be a finite, non-negative number/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 test('CI runs canonical validation under both stable job contexts on main PRs', async () => {
