@@ -90,8 +90,9 @@ The plugin carries the skill and references only: no Node.js or npm, and no
 engine. CLI-backed steps (`score`, `analyze`, `check`) need a separately installed
 `sensei` on `PATH`; use the
 [checksum-verified install](references/distribution.md#install-the-sensei-engine)
-or stop those steps. The `v1.6.4` tag predates the plugin; pin it with the Git
-clone below. Verify and remove: [distribution](references/distribution.md#copilot-cli-plugin).
+or stop those steps. For tags that predate the plugin, such as `v1.6.4`, use
+the Git fallback below with that tag. Verify and remove:
+[distribution](references/distribution.md#copilot-cli-plugin).
 
 > **Duplicate skills:** the first `sensei` found wins, so a personal or project
 > copy (Git clone or `npx`) silently shadows the plugin. Check `source` and `path`
@@ -127,14 +128,14 @@ New-Item -ItemType Directory -Force ".github\skills" | Out-Null
 git clone https://github.com/spboyer/sensei.git ".github\skills\sensei"
 ```
 
-**Pinned release** (add `--branch v1.6.4 --depth 1` to either command):
+**Pinned release** (add `--branch v1.7.0 --depth 1` to either command):
 
 ```bash
-git clone --branch v1.6.4 --depth 1 https://github.com/spboyer/sensei.git "$HOME/.copilot/skills/sensei"
+git clone --branch v1.7.0 --depth 1 https://github.com/spboyer/sensei.git "$HOME/.copilot/skills/sensei"
 ```
 
 ```powershell
-git clone --branch v1.6.4 --depth 1 https://github.com/spboyer/sensei.git "$HOME\.copilot\skills\sensei"
+git clone --branch v1.7.0 --depth 1 https://github.com/spboyer/sensei.git "$HOME\.copilot\skills\sensei"
 ```
 
 **Optional:** `npx skills add spboyer/sensei`. This npm-hosted installer fetches
@@ -200,7 +201,7 @@ an optional channel and may lag.
 #### CLI from a GitHub Release
 
 ```powershell
-$package = 'https://github.com/spboyer/sensei/releases/download/v1.6.4/spboyer-sensei-1.6.4.tgz'
+$package = 'https://github.com/spboyer/sensei/releases/download/v1.7.0/spboyer-sensei-1.7.0.tgz'
 npm install --global $package
 sensei score .
 sensei score . --profile=copilot
@@ -222,7 +223,7 @@ fallback behavior and how JSON reports indicate incomplete scans.
 ```yaml
 steps:
   - uses: actions/checkout@v4
-  - uses: spboyer/sensei@v1.6.4
+  - uses: spboyer/sensei@v1.7.0
     with:
       command: check
       root: .
@@ -326,9 +327,9 @@ a host loaded a skill.
 
 ## Distribution and Release Status
 
-Version **1.6.4** contains the evidence profiles, calibrated authoring checks,
-host profiles, repository
-analyzer, stronger behavioral evaluation, and Aspire pilot described here.
+Version **1.7.0** adds Copilot CLI marketplace installation, clearer incomplete
+scan reporting, and a stronger cross-platform validation gate. See the
+[changelog](CHANGELOG.md) for the full release notes.
 GitHub is the authoritative release channel. Each release includes a compiled
 CLI tarball, source archive, provenance JSON, and checksums. npm is optional and
 may remain behind until its trusted-publisher binding is configured.
@@ -382,7 +383,7 @@ For CLI use without npm registry publication. This one-line form skips the
 [checksum check](references/distribution.md#install-the-sensei-engine):
 
 ```bash
-npm install --global https://github.com/spboyer/sensei/releases/download/v1.6.4/spboyer-sensei-1.6.4.tgz
+npm install --global https://github.com/spboyer/sensei/releases/download/v1.7.0/spboyer-sensei-1.7.0.tgz
 sensei check .
 ```
 
