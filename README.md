@@ -620,13 +620,30 @@ git reset --soft HEAD~1  # Undo last commit
 
 From the repository root, restore the locked tooling dependencies with
 `npm ci --prefix scripts`, then run `npm run validate` for the TypeScript build,
-test type-check, Vitest suite, and explicit Node contract tests. Validation
-fails if discovery is empty or any contract has no passing, non-skipped tests.
+test type-check, unused export check, Vitest suite, and explicit Node contract
+tests. Validation fails if discovery is empty or any contract has no passing,
+non-skipped tests.
 To type-check the tests without running them or emitting build output, run
 `npm --prefix scripts run typecheck:tests`.
 To verify just the installed npm artifact after that restore, run
 `node --test scripts/packed-consumer.test.mjs`. It packs a disposable checkout
 and installs the tarball offline; it does not build in or modify the source tree.
+
+Run `npm --prefix scripts run check:exports` to check unused TypeScript exports
+under `scripts/src` offline after installing dependencies. Knip maps the root
+`package.json` exports and bin to their TypeScript sources, preserving public
+entry points and their re-exports without requiring in-repository callers.
+Imports from `scripts/src/**/*.test.ts` count as uses; fixture files only count
+as consumers when reached through those tests or another entry point.
+The check reports unused exports by symbol and wholly unreachable modules by path.
+
+Remove unnecessary `export` modifiers instead of adding exceptions. For a
+justified exception, add `{ "reason": "..." }` at `suppressions[path][kind][symbol]`
+in `scripts/knip-exceptions.json`, using the exact repository-relative path,
+issue kind, and symbol. Use this reviewed file rather than JSDoc suppressions.
+Remove the entry when it no longer applies. To intentionally publish a symbol,
+re-export it through an existing public module or add a documented package
+subpath, then update the public API tests.
 
 ### Improving the Sensei Skill
 

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { copyFile, cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { appendFile, copyFile, cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -52,22 +52,26 @@ test('CI runs canonical validation under both stable job contexts on main PRs', 
   }
 });
 
+async function copyActionPinInputs(root) {
+  await mkdir(join(root, '.github', 'scripts'), { recursive: true });
+  await Promise.all([
+    ...['.github/scripts/action-pins.mjs', 'action.yml'].map(path =>
+      copyFile(join(repositoryRoot, path), join(root, path))),
+    cp(join(repositoryRoot, '.github', 'workflows'), join(root, '.github', 'workflows'), { recursive: true }),
+  ]);
+}
+
 test('canonical validation rejects a type error in a nested TypeScript test', async () => {
   const root = await mkdtemp(join(tmpdir(), 'sensei-test-typecheck-'));
   try {
     const fixtureScripts = join(root, 'scripts');
     const source = join(fixtureScripts, 'src');
     const nested = join(source, 'nested');
+    await mkdir(nested, { recursive: true });
     await Promise.all([
-      mkdir(nested, { recursive: true }),
-      mkdir(join(root, '.github', 'scripts'), { recursive: true }),
-    ]);
-    await Promise.all([
-      ...[
-        'package.json', 'scripts/package.json', 'scripts/tsconfig.json', 'scripts/tsconfig.test.json',
-        '.github/scripts/action-pins.mjs', 'action.yml',
-      ].map(path => copyFile(join(repositoryRoot, path), join(root, path))),
-      cp(join(repositoryRoot, '.github', 'workflows'), join(root, '.github', 'workflows'), { recursive: true }),
+      ...['package.json', 'scripts/package.json', 'scripts/tsconfig.json', 'scripts/tsconfig.test.json']
+        .map(path => copyFile(join(repositoryRoot, path), join(root, path))),
+      copyActionPinInputs(root),
       symlink(join(repositoryRoot, 'scripts', 'node_modules'), join(fixtureScripts, 'node_modules'), 'junction'),
       writeFile(join(source, 'value.ts'), 'export const value = 42;\n'),
       writeFile(join(nested, 'type-error.test.ts'), [
@@ -84,6 +88,75 @@ test('canonical validation rejects a type error in a nested TypeScript test', as
     assert.ok(result.status > 0, output);
     assert.match(output, /^> sensei-scripts@\S+ typecheck:tests$/m, output);
     assert.match(output, /nested[/\\]type-error\.test\.ts\(\d+,\d+\): error TS2322:/, output);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('validation rejects a new unused export without rejecting public or test-only exports', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'sensei-unused-exports-'));
+  try {
+    const fixtureScripts = join(root, 'scripts');
+    const source = join(fixtureScripts, 'src');
+    await mkdir(fixtureScripts);
+    const manifest = structuredClone(packageJson);
+    manifest.exports['./export-gate-fixture'] = {
+      types: './scripts/dist/export-gate-public.d.ts',
+      import: './scripts/dist/export-gate-public.js',
+    };
+    manifest.bin['sensei-fixture'] = 'scripts/dist/export-gate-bin.js';
+    const exceptions = join(fixtureScripts, 'knip-exceptions.json');
+    const implementation = join(source, 'export-gate-internal.ts');
+    await Promise.all([
+      ...['package.json', 'tsconfig.json', 'tsconfig.test.json', 'knip.config.js'].map(path =>
+        copyFile(join(repositoryRoot, 'scripts', path), join(fixtureScripts, path))),
+      writeFile(join(root, 'package.json'), JSON.stringify(manifest)),
+      copyActionPinInputs(root),
+      symlink(join(repositoryRoot, 'scripts', 'node_modules'), join(fixtureScripts, 'node_modules'), 'junction'),
+      cp(join(repositoryRoot, 'scripts', 'src'), source, { recursive: true }),
+    ]);
+    await Promise.all([
+      writeFile(join(source, 'export-gate-public.ts'), "export { publicValue, type PublicType } from './export-gate-internal.js';\n"),
+      writeFile(join(source, 'export-gate-bin.ts'), 'export const binValue = 1;\n'),
+      writeFile(join(source, 'export-gate-internal.test.ts'), [
+        "import { expect, it } from 'vitest';",
+        "import { testOnlyValue } from './export-gate-internal.js';",
+        "it('consumes the test-only helper', () => expect(testOnlyValue).toBe(2));",
+      ].join('\n')),
+      writeFile(implementation, [
+        'export interface PublicType { value: number }',
+        'export const publicValue = 1;',
+        'export const testOnlyValue = 2;',
+        'export const approvedUnused = 3;',
+        '',
+      ].join('\n')),
+    ]);
+    const writeException = reason => writeFile(exceptions, JSON.stringify({
+      version: 1,
+      suppressions: { 'scripts/src/export-gate-internal.ts': { exports: { approvedUnused: { reason } } } },
+    }));
+    await writeException('Fixture for an exact, reviewed exception.');
+
+    const run = command => {
+      const result = spawnSync(command, { cwd: root, encoding: 'utf8', shell: true });
+      assert.ifError(result.error);
+      return { status: result.status, output: `${result.stdout}\n${result.stderr}` };
+    };
+    const passed = run('npm --offline --prefix scripts run check:exports');
+    assert.equal(passed.status, 0, passed.output);
+
+    await appendFile(implementation, 'export const newlyUnused = 4;\nexport type NewlyUnusedType = number;\n');
+    const failed = run('npm --offline run validate');
+    assert.equal(failed.status, 1, failed.output);
+    assert.match(failed.output, /^> sensei-scripts@\S+ check:exports$/m, failed.output);
+    assert.match(failed.output, /^newlyUnused\s+scripts[/\\]src[/\\]export-gate-internal\.ts:\d+:\d+/m, failed.output);
+    assert.match(failed.output, /^NewlyUnusedType\s+type\s+scripts[/\\]src[/\\]export-gate-internal\.ts:\d+:\d+/m, failed.output);
+    assert.doesNotMatch(failed.output, /\b(?:publicValue|PublicType|binValue|testOnlyValue|approvedUnused)\b/, failed.output);
+
+    await writeException(' ');
+    const unjustified = run('npm --offline --prefix scripts run check:exports');
+    assert.notEqual(unjustified.status, 0, unjustified.output);
+    assert.match(unjustified.output, /Missing reason for exports exception: scripts\/src\/export-gate-internal\.ts#approvedUnused/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

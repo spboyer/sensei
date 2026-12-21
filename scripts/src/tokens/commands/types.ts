@@ -4,7 +4,7 @@
 
 import { extname } from 'node:path';
 
-export interface TokenCount {
+interface TokenCount {
   readonly tokens: number;
   readonly characters: number;
   readonly lines: number;
@@ -140,11 +140,8 @@ export const TOKENS_PER_TABLE_ROW = 12;
 /** Common directories to exclude from scanning */
 export const EXCLUDED_DIRS = ['node_modules', '.git', 'dist', 'coverage'] as const;
 
-/** Default directories to scan for skills */
-export const DEFAULT_SCAN_DIRS = ['skills', '.github/skills'] as const;
-
 /** Supported markdown extensions */
-export const MARKDOWN_EXTENSIONS = ['.md', '.mdx'] as const;
+const MARKDOWN_EXTENSIONS = ['.md', '.mdx'] as const;
 
 /** Default token limits configuration */
 export const DEFAULT_LIMITS: TokenLimitsConfig = {
