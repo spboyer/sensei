@@ -4,6 +4,61 @@
 
 No unreleased changes.
 
+## 1.7.0 - 2026-12-21
+
+### Installation
+
+- Install Sensei's skill from its repository-hosted Copilot CLI marketplace.
+  Install the CLI engine separately from GitHub Releases
+  ([#130](https://github.com/spboyer/sensei/pull/130)).
+
+### Fixes
+
+- Flag incomplete token-limit scans in table output and report discovered and
+  unreadable file counts in JSON without inflating them for directory errors
+  ([#135](https://github.com/spboyer/sensei/pull/135)).
+- Parse GEPA trigger arrays without treating brackets inside quoted or
+  commented text as array delimiters
+  ([#140](https://github.com/spboyer/sensei/pull/140)).
+- Check unquoted asset attributes when verifying the built docs site's files
+  and `/sensei/` base path ([#121](https://github.com/spboyer/sensei/pull/121)).
+
+### Validation and supply chain
+
+- Run full validation on Windows with Node.js 24 alongside Ubuntu with Node.js 22
+  ([#133](https://github.com/spboyer/sensei/pull/133)).
+- Pin external GitHub Actions to full commits and enforce the pins in validation
+  ([#134](https://github.com/spboyer/sensei/pull/134)).
+- Hash-lock optional GEPA dependencies and verify installation on Linux and
+  Windows with Python 3.10 through 3.12
+  ([#136](https://github.com/spboyer/sensei/pull/136)).
+- Verify GEPA's score-only path offline without installing the optimizer
+  ([#138](https://github.com/spboyer/sensei/pull/138)).
+- Reject unused local declarations and parameters in the TypeScript build
+  ([#132](https://github.com/spboyer/sensei/pull/132)).
+- Type-check test sources without emitting production artifacts
+  ([#137](https://github.com/spboyer/sensei/pull/137)).
+- Detect unused internal TypeScript exports without requiring callers for public
+  entry points ([#139](https://github.com/spboyer/sensei/pull/139)).
+- Add seeded, replayable property tests for evidence aggregation, quoted
+  frontmatter, and path containment
+  ([#141](https://github.com/spboyer/sensei/pull/141)).
+- Prevent core modules from depending on CLI command code
+  ([#142](https://github.com/spboyer/sensei/pull/142)).
+- Gate changes on Sensei's own portable frontmatter and configured token budgets
+  ([#143](https://github.com/spboyer/sensei/pull/143)).
+- Expand the offline parity corpus pinned to the upstream Agent Skills validator
+  ([#131](https://github.com/spboyer/sensei/pull/131)).
+
+### Contributor workflow
+
+- Move issue routing to the Sensei Project and maintainers
+  ([#124](https://github.com/spboyer/sensei/pull/124)).
+- Remove retired Squad issue, label, and branch-guard workflows
+  ([#125](https://github.com/spboyer/sensei/pull/125)).
+- Remove the retired Squad agents, templates, and repository scaffolding
+  ([#126](https://github.com/spboyer/sensei/pull/126)).
+
 ## 1.6.4 - 2026-12-14
 
 ### Fixes

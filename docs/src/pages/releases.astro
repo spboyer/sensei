@@ -1,0 +1,40 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Footer from '../components/Footer.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const repo = 'https://github.com/spboyer/sensei';
+---
+
+<BaseLayout title="Sensei releases" description="See what changed in Sensei and where to get the verified release assets.">
+  <main class="mx-auto max-w-4xl px-6 py-20">
+    <a class="text-orange-accent" href={`${base}/`}>Sensei home</a>
+    <h1 class="mt-6 text-4xl font-bold tracking-tight">Sensei releases</h1>
+
+    <h2 class="mt-10 text-2xl font-semibold">What's new in 1.7.0</h2>
+    <ul class="mt-4 list-disc space-y-3 pl-6 text-mid-gray">
+      <li>
+        Install the skill from the
+        <a class="text-orange-accent" href={`${base}/#quick-start`}>Copilot CLI marketplace</a>
+        without cloning it by hand. The Sensei engine is still a separate install.
+      </li>
+      <li>Tell when a token-limit scan is incomplete, even if no files were readable. JSON reports distinguish discovered files from unreadable files.</li>
+      <li>Trust the same validation gate on Linux and Windows, with pinned Actions, hash-locked optional GEPA dependencies, and a check of Sensei's own skill.</li>
+    </ul>
+    <p class="mt-6 text-mid-gray">
+      See the <a class="text-orange-accent" href={`${repo}/blob/main/CHANGELOG.md`}>changelog</a>
+      for the complete changes and pull request links.
+    </p>
+
+    <h2 class="mt-10 text-2xl font-semibold">Download and verify</h2>
+    <p class="mt-4 text-mid-gray">
+      <a class="text-orange-accent" href={`${repo}/releases`}>GitHub Releases</a>
+      is the source of truth for published versions. Releases bundle a compiled
+      CLI tarball, a source bundle, commit provenance, and SHA-256 checksum
+      manifests. Use the
+      <a class="text-orange-accent" href={`${repo}/blob/main/references/distribution.md#github-release-assets`}>verification instructions</a>
+      before installing. npm is optional and may lag GitHub.
+    </p>
+  </main>
+  <Footer />
+</BaseLayout>

@@ -157,6 +157,12 @@ From the repository root, run `npm ci --prefix scripts` and `npm run validate` o
 Linux or Windows. Pull request CI runs the same gate on Ubuntu with Node.js 22
 (`test`) and on Windows with Node.js 24 (`test-windows`).
 
+To run individual TypeScript gates after restoring dependencies, use
+`npm --prefix scripts run typecheck:tests` (test sources, no emit) and
+`npm --prefix scripts run check:exports` (unused internal exports). See the
+[export check guidelines](README.md#running-validation) for public entry
+points and reviewed exceptions.
+
 Run `npm run self-check` to check the Sensei skill on its own. This offline step
 of `npm run validate` fails on exceeded `.token-limits.json` budgets for `SKILL.md`
 or Markdown under `references/`, invalid or missing token configuration,

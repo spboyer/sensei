@@ -623,6 +623,16 @@ From the repository root, restore the locked tooling dependencies with
 test type-check, unused export check, Vitest suite, and explicit Node contract
 tests. Validation fails if discovery is empty or any contract has no passing,
 non-skipped tests.
+
+Pull requests run the same gate on Ubuntu with Node.js 22 (`test`) and on
+Windows with Node.js 24 (`test-windows`). The gate enforces
+[full-commit action pins](AGENTS.md#updating-github-actions-pins) and runs
+`npm run self-check` against Sensei's portable frontmatter and configured token
+budgets; advisory findings do not fail the self-check. Separate CI jobs exercise
+the offline GEPA scorer and install the [hash-locked optimizer
+dependencies](references/configuration.md#optional-gepa-optimization) on Linux
+and Windows with Python 3.10 through 3.12.
+
 To type-check the tests without running them or emitting build output, run
 `npm --prefix scripts run typecheck:tests`.
 To verify just the installed npm artifact after that restore, run

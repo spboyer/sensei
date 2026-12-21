@@ -1,5 +1,8 @@
 ---
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const links = [
+  { label: 'Contributing', href: `${base}/contributing/` },
+  { label: 'Releases', href: `${base}/releases/` },
   { label: 'GitHub', href: 'https://github.com/spboyer/sensei' },
   { label: 'License (MIT)', href: 'https://github.com/spboyer/sensei/blob/main/LICENSE.txt' },
   { label: 'Ralph Loop', href: 'https://github.com/spboyer/sensei/blob/main/references/loop.md' },
@@ -18,8 +21,8 @@ const links = [
         <a
           href={link.href}
           class="text-sm text-mid-gray hover:text-light-gray transition-colors"
-          target="_blank"
-          rel="noopener noreferrer"
+          target={link.href.startsWith('https://') ? '_blank' : undefined}
+          rel={link.href.startsWith('https://') ? 'noopener noreferrer' : undefined}
         >
           {link.label}
         </a>
