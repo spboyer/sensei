@@ -106,7 +106,7 @@ test('validation rejects a new unused export without rejecting public or test-on
     };
     manifest.bin['sensei-fixture'] = 'scripts/dist/export-gate-bin.js';
     const exceptions = join(fixtureScripts, 'knip-exceptions.json');
-    const implementation = join(source, 'export-gate-internal.ts');
+    const implementation = join(source, 'export-gate-internal.mts');
     await Promise.all([
       ...['package.json', 'tsconfig.json', 'tsconfig.test.json', 'knip.config.js'].map(path =>
         copyFile(join(repositoryRoot, 'scripts', path), join(fixtureScripts, path))),
@@ -116,11 +116,11 @@ test('validation rejects a new unused export without rejecting public or test-on
       cp(join(repositoryRoot, 'scripts', 'src'), source, { recursive: true }),
     ]);
     await Promise.all([
-      writeFile(join(source, 'export-gate-public.ts'), "export { publicValue, type PublicType } from './export-gate-internal.js';\n"),
+      writeFile(join(source, 'export-gate-public.ts'), "export { publicValue, type PublicType } from './export-gate-internal.mjs';\n"),
       writeFile(join(source, 'export-gate-bin.ts'), 'export const binValue = 1;\n'),
       writeFile(join(source, 'export-gate-internal.test.ts'), [
         "import { expect, it } from 'vitest';",
-        "import { testOnlyValue } from './export-gate-internal.js';",
+        "import { testOnlyValue } from './export-gate-internal.mjs';",
         "it('consumes the test-only helper', () => expect(testOnlyValue).toBe(2));",
       ].join('\n')),
       writeFile(implementation, [
@@ -133,7 +133,7 @@ test('validation rejects a new unused export without rejecting public or test-on
     ]);
     const writeException = reason => writeFile(exceptions, JSON.stringify({
       version: 1,
-      suppressions: { 'scripts/src/export-gate-internal.ts': { exports: { approvedUnused: { reason } } } },
+      suppressions: { 'scripts/src/export-gate-internal.mts': { exports: { approvedUnused: { reason } } } },
     }));
     await writeException('Fixture for an exact, reviewed exception.');
 
@@ -145,18 +145,22 @@ test('validation rejects a new unused export without rejecting public or test-on
     const passed = run('npm --offline --prefix scripts run check:exports');
     assert.equal(passed.status, 0, passed.output);
 
-    await appendFile(implementation, 'export const newlyUnused = 4;\nexport type NewlyUnusedType = number;\n');
+    await Promise.all([
+      appendFile(implementation, 'export const newlyUnused = 4;\nexport type NewlyUnusedType = number;\n'),
+      writeFile(join(source, 'export-gate-unreachable.cts'), 'export const orphaned = 5;\n'),
+    ]);
     const failed = run('npm --offline run validate');
     assert.equal(failed.status, 1, failed.output);
     assert.match(failed.output, /^> sensei-scripts@\S+ check:exports$/m, failed.output);
-    assert.match(failed.output, /^newlyUnused\s+scripts[/\\]src[/\\]export-gate-internal\.ts:\d+:\d+/m, failed.output);
-    assert.match(failed.output, /^NewlyUnusedType\s+type\s+scripts[/\\]src[/\\]export-gate-internal\.ts:\d+:\d+/m, failed.output);
+    assert.match(failed.output, /^newlyUnused\s+scripts[/\\]src[/\\]export-gate-internal\.mts:\d+:\d+/m, failed.output);
+    assert.match(failed.output, /^NewlyUnusedType\s+type\s+scripts[/\\]src[/\\]export-gate-internal\.mts:\d+:\d+/m, failed.output);
+    assert.match(failed.output, /^scripts[/\\]src[/\\]export-gate-unreachable\.cts\s*$/m, failed.output);
     assert.doesNotMatch(failed.output, /\b(?:publicValue|PublicType|binValue|testOnlyValue|approvedUnused)\b/, failed.output);
 
     await writeException(' ');
     const unjustified = run('npm --offline --prefix scripts run check:exports');
     assert.notEqual(unjustified.status, 0, unjustified.output);
-    assert.match(unjustified.output, /Missing reason for exports exception: scripts\/src\/export-gate-internal\.ts#approvedUnused/);
+    assert.match(unjustified.output, /Missing reason for exports exception: scripts\/src\/export-gate-internal\.mts#approvedUnused/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

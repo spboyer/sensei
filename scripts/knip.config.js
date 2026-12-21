@@ -14,6 +14,5 @@ for (const [path, groups] of Object.entries(suppressions)) {
 
 export default {
   entry: ['scripts/src/**/*.test.ts'],
-  project: ['scripts/src/**/*.ts'],
   include: ['files', 'exports', 'types', 'nsExports', 'nsTypes'],
 };
