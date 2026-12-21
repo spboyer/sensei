@@ -159,6 +159,17 @@ def _previous_code(code: list[str], start: int) -> tuple[int, str]:
     return i, "".join(code[j + 1 : word_end])
 
 
+def _opens_control_head(code: list[str], paren: int) -> bool:
+    """Whether the "(" at ``paren`` opens an if/while/for/with head (including ``for await``)."""
+    i, word = _previous_code(code, paren)
+    before, previous = _previous_code(code, i - len(word) + 1)
+    if before >= 0 and code[before] == ".":
+        return False
+    if word == "await":
+        return previous == "for"
+    return word in _CONTROL_KEYWORDS
+
+
 def _starts_regex(code: list[str], start: int, control_closers: set[int]) -> bool:
     i, word = _previous_code(code, start)
     if i < 0 or code[i] in _REGEX_PRECEDERS:
@@ -209,7 +220,7 @@ def _lex(content: str) -> tuple[str, dict[int, tuple[str, int]]]:
             after_literal = True
         else:
             if ch == "(":
-                paren_heads.append(_previous_code(code, i)[1] in _CONTROL_KEYWORDS)
+                paren_heads.append(_opens_control_head(code, i))
             elif ch == ")" and paren_heads and paren_heads.pop():
                 control_closers.add(i)
             if not ch.isspace():

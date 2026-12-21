@@ -167,9 +167,11 @@ class TriggerDiscoveryTests(FixtureTestCase):
             'if (ok) /"/.test(x);',
             "while (more) /'/.exec(x);",
             "for (;;) /`/.test(x);",
+            'for await (const item of items) /"/.test(item);',
             'function fail() { throw /"/; }',
             'const ratio = width / 2; const slash = "/";',
             'const mean = (a + b) / 2; const slash = "/";',
+            'const first = items.with(0, x) / 2; const slash = "/";',
         ):
             with self.subTest(line=line):
                 path.write_text(f'{line}\nconst shouldTrigger = ["live prompt"];\n', encoding="utf-8")
