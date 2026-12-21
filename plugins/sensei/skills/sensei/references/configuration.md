@@ -211,12 +211,32 @@ Sensei checkout, with Python and uv available:
 
 ```bash
 uv run scripts/src/gepa/auto_evaluator.py score --skill my-skill --skills-dir skills --tests-dir tests
-uv run --with-requirements scripts/src/gepa/requirements.txt scripts/src/gepa/auto_evaluator.py optimize --skill my-skill --skills-dir skills --tests-dir tests
 ```
 
-Optimization requires model access and the optional GEPA version in the existing
-requirements file. If your index cannot supply it, optimization is unavailable.
 Score-only mode uses the standard library and does not make LLM calls.
+To optimize, create a fresh environment with Python 3.10, 3.11, or 3.12.
+Linux and Windows are tested. Install only the pinned wheels whose hashes
+match the committed lock:
+
+```bash
+uv venv --python 3.12 .venv-gepa
+uv pip install --python .venv-gepa --only-binary=:all: --require-hashes -r scripts/src/gepa/requirements.txt
+.venv-gepa/bin/python scripts/src/gepa/auto_evaluator.py optimize --skill my-skill --skills-dir skills --tests-dir tests
+```
+
+On Windows, run `.\.venv-gepa\Scripts\python.exe` instead of `.venv-gepa/bin/python`.
+Optimization requires model access. If the configured index cannot supply a
+matching wheel, installation fails rather than falling back to an unlocked dependency.
+
+To update the lock intentionally, edit `scripts/src/gepa/requirements.in` as
+needed, then run the following from the checkout root with uv 0.13.9 and review
+both files. `--upgrade` refreshes all compatible transitive pins; omit it to
+retain existing pins where possible, as CI does when checking for drift.
+
+```bash
+uv --no-config pip compile --default-index https://pypi.org/simple --python-version 3.10 --universal --generate-hashes --no-header --upgrade --output-file scripts/src/gepa/requirements.txt scripts/src/gepa/requirements.in
+```
+
 Use explicit paths: the token CLI does not implement `SENSEI_*` environment
 variables or `--token-limit`.
 
