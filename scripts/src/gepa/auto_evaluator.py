@@ -100,7 +100,11 @@ _QUOTES = "\"'`"
 _ESCAPES = {"n": "\n", "r": "\r", "t": "\t"}
 # A "/" after these characters or keywords starts a regex literal rather than a division.
 _REGEX_PRECEDERS = set("(,=:[!&|?{};+-*%<>~^")
-_REGEX_KEYWORDS = {"return", "typeof", "case", "do", "else", "in", "of", "void", "yield", "await", "delete", "new"}
+_REGEX_KEYWORDS = {
+    "return", "typeof", "case", "do", "else", "in", "of", "void", "yield", "await", "delete", "new", "throw",
+}
+# A ")" closing one of these heads is followed by a statement, so "/" there starts a regex.
+_CONTROL_KEYWORDS = {"if", "while", "for", "with"}
 
 
 def _read_string(content: str, start: int) -> tuple[str, int]:
@@ -143,16 +147,25 @@ def _regex_end(content: str, start: int) -> int | None:
     return None
 
 
-def _starts_regex(code: list[str], start: int) -> bool:
+def _previous_code(code: list[str], start: int) -> tuple[int, str]:
+    """Return the index of the last non-space code char before ``start`` and the word ending there."""
     i = start - 1
     while i >= 0 and code[i].isspace():
         i -= 1
+    word_end = i + 1
+    j = i
+    while j >= 0 and (code[j].isalnum() or code[j] in "_$"):
+        j -= 1
+    return i, "".join(code[j + 1 : word_end])
+
+
+def _starts_regex(code: list[str], start: int, control_closers: set[int]) -> bool:
+    i, word = _previous_code(code, start)
     if i < 0 or code[i] in _REGEX_PRECEDERS:
         return True
-    word_end = i + 1
-    while i >= 0 and (code[i].isalnum() or code[i] in "_$"):
-        i -= 1
-    return "".join(code[i + 1 : word_end]) in _REGEX_KEYWORDS
+    if code[i] == ")":
+        return i in control_closers
+    return word in _REGEX_KEYWORDS
 
 
 def _lex(content: str) -> tuple[str, dict[int, tuple[str, int]]]:
@@ -171,6 +184,8 @@ def _lex(content: str) -> tuple[str, dict[int, tuple[str, int]]]:
 
     i = 0
     after_literal = False
+    paren_heads: list[bool] = []
+    control_closers: set[int] = set()
     while i < len(content):
         ch = content[i]
         if ch in _QUOTES:
@@ -188,11 +203,15 @@ def _lex(content: str) -> tuple[str, dict[int, tuple[str, int]]]:
         elif (
             ch == "/"
             and not after_literal
-            and _starts_regex(code, i)
+            and _starts_regex(code, i, control_closers)
             and (end := _regex_end(content, i)) is not None
         ):
             after_literal = True
         else:
+            if ch == "(":
+                paren_heads.append(_previous_code(code, i)[1] in _CONTROL_KEYWORDS)
+            elif ch == ")" and paren_heads and paren_heads.pop():
+                control_closers.add(i)
             if not ch.isspace():
                 after_literal = False
             i += 1

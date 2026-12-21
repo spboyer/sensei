@@ -162,12 +162,18 @@ class TriggerDiscoveryTests(FixtureTestCase):
 
     def test_regex_literals_do_not_hide_declarations(self):
         path = self.root / "triggers.test.ts"
-        path.write_text(
-            'const quote = /"[\\]]/g;\nconst ratio = width / 2 / "x".length;\n'
-            'const shouldTrigger = ["live prompt"];\n',
-            encoding="utf-8",
-        )
-        self.assertEqual(ae.parse_trigger_arrays(path)["should_trigger"], ["live prompt"])
+        for line in (
+            'const quote = /"[\\]]/g;',
+            'if (ok) /"/.test(x);',
+            "while (more) /'/.exec(x);",
+            "for (;;) /`/.test(x);",
+            'function fail() { throw /"/; }',
+            'const ratio = width / 2; const slash = "/";',
+            'const mean = (a + b) / 2; const slash = "/";',
+        ):
+            with self.subTest(line=line):
+                path.write_text(f'{line}\nconst shouldTrigger = ["live prompt"];\n', encoding="utf-8")
+                self.assertEqual(ae.parse_trigger_arrays(path)["should_trigger"], ["live prompt"])
 
     def test_unterminated_string_or_comment_is_an_error(self):
         path = self.root / "triggers.test.ts"
