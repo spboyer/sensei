@@ -63,7 +63,8 @@ sensei/
         ├── evals/            # Provider-neutral behavioral adapter protocol
         └── gepa/
             ├── auto_evaluator.py  # GEPA auto-evaluator CLI
-            └── requirements.txt   # Python dependencies (gepa)
+            ├── requirements.in    # Direct optimizer dependencies
+            └── requirements.txt   # Hash-locked optimizer environment
 ```
 
 ## Key Conventions
@@ -264,6 +265,6 @@ Examples:
 
 - Node.js 22.x (22.12.0+), 24.x, or 26.0.0+ (for the current source CLI and contributor toolchain)
 - npm (for running scripts)
-- Python 3.10+ (for GEPA auto-evaluator, optional)
-- gepa package (optional proxy optimization; use `uv run --with-requirements scripts/src/gepa/requirements.txt`)
+- Python 3.10+ for the optional GEPA auto-evaluator's score-only commands
+- The optional optimizer is locked and tested on Python 3.10–3.12; see [GEPA setup](references/configuration.md#optional-gepa-optimization).
 - No runtime dependencies for the skill itself
