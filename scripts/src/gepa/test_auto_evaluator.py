@@ -121,6 +121,51 @@ class TriggerDiscoveryTests(FixtureTestCase):
         path.write_text('const shouldTrigger = ["don\'t lose the totals"];\n', encoding="utf-8")
         self.assertEqual(ae.parse_trigger_arrays(path)["should_trigger"], ["don't lose the totals"])
 
+    def test_brackets_inside_prompts_do_not_close_the_array(self):
+        path = self.root / "triggers.test.ts"
+        path.write_text(
+            'const shouldTrigger = [\n  "read items[0] totals",\n  \'close ] early\',\n'
+            '  `open [ bracket`,\n  "last prompt",\n];\n',
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            ae.parse_trigger_arrays(path)["should_trigger"],
+            ["read items[0] totals", "close ] early", "open [ bracket", "last prompt"],
+        )
+
+    def test_commented_out_declarations_are_ignored(self):
+        path = self.root / "triggers.test.ts"
+        path.write_text(
+            '/* const shouldTrigger = ["stale block prompt"]; */\n'
+            '// const shouldNotTrigger = ["stale line prompt"];\n'
+            'const label = "shouldTrigger = [not code]";\n'
+            'const shouldTrigger = ["live prompt"];\n'
+            'const shouldNotTrigger = ["live negative"];\n',
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            ae.parse_trigger_arrays(path),
+            {"should_trigger": ["live prompt"], "should_not_trigger": ["live negative"]},
+        )
+
+    def test_comment_markers_and_quotes_inside_prompts_are_text(self):
+        path = self.root / "triggers.test.ts"
+        path.write_text(
+            'const shouldTrigger = [\n  "fetch https://example.com/invoice",\n'
+            '  "say \'hello\' /* twice */",\n  \'it\\\'s escaped\',\n];\n',
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            ae.parse_trigger_arrays(path)["should_trigger"],
+            ["fetch https://example.com/invoice", "say 'hello' /* twice */", "it's escaped"],
+        )
+
+    def test_unterminated_string_in_array_is_an_error(self):
+        path = self.root / "triggers.test.ts"
+        path.write_text('const shouldTrigger = ["never closed];\n', encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Unterminated should_trigger array"):
+            ae.parse_trigger_arrays(path)
+
     def test_unterminated_array_is_an_error(self):
         path = self.root / "triggers.test.ts"
         path.write_text("const shouldTrigger = ['extract totals',\n", encoding="utf-8")

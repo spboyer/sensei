@@ -96,12 +96,71 @@ def check_trigger(prompt: str, keywords: list[str]) -> tuple[bool, list[str], fl
 
 # ── Test harness discovery ─────────────────────────────────────────────────
 
+_QUOTES = "\"'`"
+_ESCAPES = {"n": "\n", "r": "\r", "t": "\t"}
+
+
+def _read_string(content: str, start: int) -> tuple[str | None, int]:
+    """Read the string literal opening at ``start``; return (value, end) or (None, len) if unterminated."""
+    quote = content[start]
+    chars = []
+    i = start + 1
+    while i < len(content):
+        ch = content[i]
+        if ch == "\\" and i + 1 < len(content):
+            chars.append(_ESCAPES.get(content[i + 1], content[i + 1]))
+            i += 2
+        elif ch == quote:
+            return "".join(chars), i + 1
+        else:
+            chars.append(ch)
+            i += 1
+    return None, len(content)
+
+
+def _mask_code(content: str) -> tuple[str, str]:
+    """Blank comments and string literals without moving offsets.
+
+    Returns (without_comments, code_only); string literals survive only in the first.
+    """
+    without_comments = list(content)
+    code_only = list(content)
+
+    def blank(begin: int, end: int, *targets: list[str]) -> None:
+        for target in targets:
+            for j in range(begin, end):
+                if target[j] not in "\r\n":
+                    target[j] = " "
+
+    i = 0
+    while i < len(content):
+        if content[i] in _QUOTES:
+            _, end = _read_string(content, i)
+            blank(i, end, code_only)
+            i = end
+        elif content.startswith("//", i):
+            end = content.find("\n", i)
+            end = len(content) if end == -1 else end
+            blank(i, end, without_comments, code_only)
+            i = end
+        elif content.startswith("/*", i):
+            end = content.find("*/", i + 2)
+            end = len(content) if end == -1 else end + 2
+            blank(i, end, without_comments, code_only)
+            i = end
+        else:
+            i += 1
+    return "".join(without_comments), "".join(code_only)
+
+
 def parse_trigger_arrays(test_file: Path) -> dict:
     """Parse shouldTrigger/shouldNotTrigger arrays from a triggers.test.ts file.
 
-    Uses regex to extract string arrays without needing a TS parser.
+    A small lexer skips comments and string contents, so commented-out arrays are
+    ignored and brackets inside prompts do not close the array.
     """
     content = test_file.read_text()
+    without_comments, code_only = _mask_code(content)
     result = {"should_trigger": [], "should_not_trigger": []}
 
     # Match arrays like: shouldTrigger = ["...", "..."] or const shouldTriggerPrompts = [...]
@@ -109,38 +168,28 @@ def parse_trigger_arrays(test_file: Path) -> dict:
         (r"shouldTrigger(?:Prompts)?(?:\s*:\s*\w+(?:\[\])?)?\s*=\s*\[", "should_trigger"),
         (r"shouldNotTrigger(?:Prompts)?(?:\s*:\s*\w+(?:\[\])?)?\s*=\s*\[", "should_not_trigger"),
     ]:
-        match = re.search(var_pattern, content, re.IGNORECASE)
-        if match:
-            start = match.end()
-            # Find the closing bracket, handling nested strings
-            depth = 1
-            i = start
-            while i < len(content) and depth > 0:
-                if content[i] == "[":
-                    depth += 1
-                elif content[i] == "]":
-                    depth -= 1
-                i += 1
-            if depth > 0:
-                raise ValueError(f"Unterminated {key} array in {test_file}")
-            array_text = content[start : i - 1]
-            # Strip single-line comments to avoid extracting commented-out prompts
-            array_text = re.sub(r"//.*$", "", array_text, flags=re.MULTILINE)
-            # Strip block comments
-            array_text = re.sub(r"/\*.*?\*/", "", array_text, flags=re.DOTALL)
-            # Extract strings from the array — handle ", ', and ` delimiters
-            # Use separate passes for each quote type to avoid apostrophe truncation
-            strings = re.findall(r'"([^"]*)"', array_text)
-            strings += re.findall(r"'([^']*)'", array_text)
-            strings += re.findall(r"`([^`]*)`", array_text)
-            # Deduplicate while preserving order
-            seen = set()
-            unique = []
-            for s in strings:
-                if s and s not in seen:
-                    seen.add(s)
-                    unique.append(s)
-            result[key] = unique
+        match = re.search(var_pattern, code_only, re.IGNORECASE)
+        if not match:
+            continue
+        strings = []
+        depth = 1
+        i = match.end()
+        while i < len(without_comments) and depth > 0:
+            ch = without_comments[i]
+            if ch in _QUOTES:
+                value, i = _read_string(without_comments, i)
+                if value is None:
+                    break
+                strings.append(value)
+                continue
+            if ch == "[":
+                depth += 1
+            elif ch == "]":
+                depth -= 1
+            i += 1
+        if depth > 0:
+            raise ValueError(f"Unterminated {key} array in {test_file}")
+        result[key] = list(dict.fromkeys(s for s in strings if s))
 
     return result
 
