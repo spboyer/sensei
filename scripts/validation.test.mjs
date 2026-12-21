@@ -52,6 +52,35 @@ test('CI runs canonical validation under both stable job contexts on main PRs', 
   }
 });
 
+test('production compiler options reject unused locals and parameters', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'sensei-unused-typescript-'));
+  try {
+    const config = join(root, 'tsconfig.json');
+    await writeFile(config, JSON.stringify({
+      extends: join(repositoryRoot, 'scripts', 'tsconfig.json'),
+      compilerOptions: { rootDir: '.', noEmit: true },
+      files: ['unused.ts'],
+      include: [],
+    }));
+    await writeFile(join(root, 'unused.ts'), [
+      'export function example(unusedParameter: string): void {',
+      '  const unusedLocal = 1;',
+      '}',
+    ].join('\n'));
+
+    const result = spawnSync(process.execPath, [
+      require.resolve('typescript/bin/tsc'), '--project', config, '--pretty', 'false',
+    ], { encoding: 'utf8' });
+    const output = `${result.stdout}\n${result.stderr}`;
+    assert.equal(result.error, undefined, result.error?.message);
+    assert.notEqual(result.status, 0, output);
+    assert.match(output, /unused\.ts\(\d+,\d+\): error TS6133: 'unusedLocal'/);
+    assert.match(output, /unused\.ts\(\d+,\d+\): error TS6133: 'unusedParameter'/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 const reviewHeading = 'Direct implementation and review';
 const reviewPolicy = [
   'Implement PR changes directly.',

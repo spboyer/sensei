@@ -10,7 +10,6 @@ import { findMarkdownFiles, reportDiscoveryErrorWhenDebug } from './utils.js';
 import {
   estimateTokens,
   normalizePath,
-  getErrorMessage,
   MAX_GIT_BUFFER_SIZE,
   GIT_OPERATION_TIMEOUT,
   isMarkdownFile,
@@ -185,22 +184,6 @@ function measureContent(content: string): FileTokens {
     characters: content.length,
     lines: content.split('\n').length
   };
-}
-
-/**
- * Gets current HEAD ref name.
- */
-function getCurrentRef(): string {
-  try {
-    const result = execSync('git rev-parse --abbrev-ref HEAD', {
-      encoding: 'utf-8',
-      timeout: GIT_OPERATION_TIMEOUT,
-      stdio: ['pipe', 'pipe', 'pipe']
-    });
-    return result.trim();
-  } catch {
-    return 'HEAD';
-  }
 }
 
 /**
