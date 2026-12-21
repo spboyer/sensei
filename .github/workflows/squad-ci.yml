@@ -73,7 +73,9 @@ jobs:
           git diff --exit-code -- scripts/src/gepa/requirements.txt
 
       - name: Install only artifacts verified by the GEPA lock
-        run: python -m pip --isolated install --index-url https://pypi.org/simple --ignore-installed --only-binary=:all: --require-hashes -r scripts/src/gepa/requirements.txt
+        run: >-
+          python -m pip --isolated install --index-url https://pypi.org/simple
+          --ignore-installed --only-binary=:all: --require-hashes -r scripts/src/gepa/requirements.txt
 
       - name: Check installed GEPA dependencies
         run: python -m pip check
