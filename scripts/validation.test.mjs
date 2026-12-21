@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -49,6 +49,43 @@ test('CI runs canonical validation under both stable job contexts on main PRs', 
     const install = job.steps.findIndex(step => step.run === 'npm ci --prefix scripts');
     const validate = job.steps.findIndex(step => step.run === 'npm run validate');
     assert.ok(install !== -1 && validate > install, `${id} must install locked dependencies before validating`);
+  }
+});
+
+test('canonical validation rejects a type error in a nested TypeScript test', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'sensei-test-typecheck-'));
+  try {
+    const fixtureScripts = join(root, 'scripts');
+    const source = join(fixtureScripts, 'src');
+    const nested = join(source, 'nested');
+    await Promise.all([
+      mkdir(nested, { recursive: true }),
+      mkdir(join(root, '.github', 'scripts'), { recursive: true }),
+    ]);
+    await Promise.all([
+      ...[
+        'package.json', 'scripts/package.json', 'scripts/tsconfig.json', 'scripts/tsconfig.test.json',
+        '.github/scripts/action-pins.mjs', 'action.yml',
+      ].map(path => copyFile(join(repositoryRoot, path), join(root, path))),
+      cp(join(repositoryRoot, '.github', 'workflows'), join(root, '.github', 'workflows'), { recursive: true }),
+      symlink(join(repositoryRoot, 'scripts', 'node_modules'), join(fixtureScripts, 'node_modules'), 'junction'),
+      writeFile(join(source, 'value.ts'), 'export const value = 42;\n'),
+      writeFile(join(nested, 'type-error.test.ts'), [
+        "import { value } from '../value.js';",
+        'export const text: string = value;',
+      ].join('\n')),
+    ]);
+
+    const result = spawnSync('npm run validate', {
+      cwd: root, encoding: 'utf8', shell: true,
+    });
+    const output = `${result.stdout}\n${result.stderr}`;
+    assert.equal(result.error, undefined, result.error?.message);
+    assert.ok(result.status > 0, output);
+    assert.match(output, /^> sensei-scripts@\S+ typecheck:tests$/m, output);
+    assert.match(output, /nested[/\\]type-error\.test\.ts\(\d+,\d+\): error TS2322:/, output);
+  } finally {
+    await rm(root, { recursive: true, force: true });
   }
 });
 

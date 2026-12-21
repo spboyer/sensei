@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "tsc",
+    "typecheck:tests": "tsc --project tsconfig.test.json",
     "tokens": "node --import tsx src/tokens/cli.ts",
     "test": "vitest run --passWithNoTests=false",
     "test:watch": "vitest",
