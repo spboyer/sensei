@@ -659,6 +659,14 @@ Remove the entry when it no longer applies. To intentionally publish a symbol,
 re-export it through an existing public module or add a documented package
 subpath, then update the public API tests.
 
+`npm run validate` also runs `node .github/scripts/import-boundary.mjs`, which
+uses the TypeScript compiler API to reject core modules (`evidence.ts`,
+`host-profiles.ts`, `repository-analysis.ts`, `paths.ts`, `errors.ts`, and
+`scripts/src/evals/`) that import, re-export, or dynamically import code under
+`scripts/src/tokens/commands/`, directly or through other local modules.
+Commands may import core modules; move shared
+helpers into a core module rather than adding exceptions.
+
 ### Improving the Sensei Skill
 
 1. Edit `SKILL.md` for instruction changes

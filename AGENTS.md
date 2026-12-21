@@ -59,6 +59,8 @@ sensei/
         ├── evidence.ts       # Normalized profiles, states, and evidence levels
         ├── host-profiles.ts  # Portable and host-specific validation
         ├── repository-analysis.ts # Contained resource and repository analysis
+        ├── paths.ts          # Root-contained path resolution (core)
+        ├── errors.ts         # Error message helper (core)
         ├── analyze.ts        # Public repository-analysis export
         ├── evals/            # Provider-neutral behavioral adapter protocol
         └── gepa/
@@ -193,6 +195,18 @@ uv run scripts/src/gepa/auto_evaluator.py score-all --skills-dir skills --tests-
 # GEPA: Test the score-only path offline (stdlib only; no GEPA install or model calls)
 cd scripts/src/gepa && python -B -X utf8 -m unittest -v test_auto_evaluator.py
 ```
+
+### Core/CLI import boundary
+
+Core modules (`scripts/src/evidence.ts`, `host-profiles.ts`,
+`repository-analysis.ts`, `paths.ts`, `errors.ts`, and everything under
+`scripts/src/evals/`) must not import, re-export, or dynamically import anything
+under `scripts/src/tokens/commands/`, directly or through other modules under
+`scripts/src`. CLI commands may depend on core modules.
+`npm run validate` runs `node .github/scripts/import-boundary.mjs`, which
+reports each violation as `file:line:column` with the import specifier. Move a
+shared helper into a core module instead of adding an exception; there are none.
+When adding a core module, add it to `CORE_FILES` or `CORE_DIRS` in that script.
 
 ### Updating GitHub Actions pins
 

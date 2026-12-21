@@ -203,9 +203,4 @@ export function matchesPattern(filePath: string, pattern: string): boolean {
 /**
  * Safely extracts error message from unknown error types.
  */
-export function getErrorMessage(error: unknown): string {
-  if (error instanceof Error) {
-    return error.message;
-  }
-  return String(error);
-}
+export { getErrorMessage } from '../../errors.js';
