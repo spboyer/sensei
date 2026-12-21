@@ -1,0 +1,4 @@
+gepa==0.1.4
+# Runtime dependencies for the LiteLLM adapter and GEPA's default serialization.
+litellm>=1.83.0,<1.92
+cloudpickle>=3.0.0

@@ -305,13 +305,12 @@ limitations and do not certify runtime safety.
 
 ```bash
 uv run scripts/src/gepa/auto_evaluator.py score --skill my-skill --skills-dir skills --tests-dir tests
-uv run --with-requirements scripts/src/gepa/requirements.txt scripts/src/gepa/auto_evaluator.py optimize --skill my-skill --skills-dir skills --tests-dir tests
 ```
 
-Score-only mode needs no GEPA installation. Optimization requires the optional
-version in `scripts/src/gepa/requirements.txt` and model access; if that version
-is unavailable from your package index, optimization cannot run. GEPA uses
-keyword/proxy fitness; it does not observe whether a host loaded a skill.
+Score-only mode needs no GEPA installation. For optimization, see
+[installing and running the hash-locked GEPA environment](references/configuration.md#optional-gepa-optimization).
+Optimization requires model access and measures keyword/proxy fitness, not whether
+a host loaded a skill.
 
 ### Workflow prompt flags (not token CLI options)
 

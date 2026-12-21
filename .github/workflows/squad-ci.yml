@@ -45,3 +45,43 @@ jobs:
 
       - name: Run tests
         run: npm run validate
+
+  gepa-lock:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.10', '3.11', '3.12']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: ${{ matrix.python }}
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.10'
+        with:
+          version: '0.13.9'
+          enable-cache: false
+
+      - name: Verify the committed GEPA lock
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.10'
+        run: |
+          uv --no-config pip compile --default-index https://pypi.org/simple --python-version 3.10 --universal --generate-hashes --no-header --output-file scripts/src/gepa/requirements.txt scripts/src/gepa/requirements.in
+          git diff --exit-code -- scripts/src/gepa/requirements.txt
+
+      - name: Install only artifacts verified by the GEPA lock
+        run: >-
+          python -m pip --isolated install --index-url https://pypi.org/simple
+          --ignore-installed --only-binary=:all: --require-hashes -r scripts/src/gepa/requirements.txt
+
+      - name: Check installed GEPA dependencies
+        run: python -m pip check
+
+      - name: Smoke test GEPA without calling a model
+        env:
+          LITELLM_LOCAL_MODEL_COST_MAP: 'True'
+          LITELLM_TELEMETRY: 'False'
+        run: python -c "import cloudpickle, litellm; import gepa.optimize_anything as oa; assert callable(oa.make_litellm_lm('openai/gpt-4o'))"
