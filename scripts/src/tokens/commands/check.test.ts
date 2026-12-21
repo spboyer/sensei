@@ -203,6 +203,7 @@ describe('token scan error handling', () => {
 
     const git = (...args: string[]) => execFileSync('git', args, { cwd: root, stdio: 'pipe' });
     git('init', '-q');
+    git('config', 'core.autocrlf', 'false');
     git('add', 'good.md');
     git('-c', 'user.name=Sensei Tests', '-c', 'user.email=tests@example.com', 'commit', '-qm', 'base');
     const cwd = process.cwd();

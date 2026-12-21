@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { parse as parseYaml } from 'yaml';
 
 const require = createRequire(import.meta.url);
 const repositoryRoot = fileURLToPath(new URL('../', import.meta.url));
@@ -24,6 +25,29 @@ const contracts = [
 test('validation contract inventory matches package.json', () => {
   assert.equal(contractArgs[0], 'scripts/validate-contracts.mjs', 'package.json validate must invoke the contract runner');
   assert.deepEqual(contractArgs.slice(1), contracts, 'package.json validate contracts must match the test inventory');
+});
+
+test('CI runs canonical validation under both stable job contexts on main PRs', async () => {
+  const workflow = parseYaml(await readFile(join(repositoryRoot, '.github/workflows/squad-ci.yml'), 'utf8'));
+  const trigger = workflow.on.pull_request;
+  assert.ok(trigger.branches.includes('main'));
+  assert.equal(trigger.paths, undefined);
+  assert.equal(trigger['paths-ignore'], undefined);
+
+  for (const [id, runner, nodeVersion] of [
+    ['test', 'ubuntu-latest', '22'],
+    ['test-windows', 'windows-latest', '24'],
+  ]) {
+    const job = workflow.jobs[id];
+    assert.ok(job, `missing CI job ${id}`);
+    assert.equal(job.name ?? id, id);
+    assert.equal(job['runs-on'], runner);
+    const setup = job.steps.find(step => step.uses?.startsWith('actions/setup-node@'));
+    assert.equal(String(setup?.with?.['node-version']), nodeVersion);
+    const install = job.steps.findIndex(step => step.run === 'npm ci --prefix scripts');
+    const validate = job.steps.findIndex(step => step.run === 'npm run validate');
+    assert.ok(install !== -1 && validate > install, `${id} must install locked dependencies before validating`);
+  }
 });
 
 const reviewHeading = 'Direct implementation and review';

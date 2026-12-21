@@ -21,14 +21,16 @@ describe('source-checkout documentation', () => {
   });
 
   it('produces parseable JSON with the documented npm invocation', () => {
-    const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+    const npmCli = process.env.npm_execpath;
+    if (!npmCli) throw new Error('Run with npm test so npm provides its JavaScript entry point.');
     const result = spawnSync(
-      npm,
-      ['run', '--silent', 'tokens', '--', 'count', 'SKILL.md', '--format=json'],
+      process.execPath,
+      [npmCli, 'run', '--silent', 'tokens', '--', 'count', 'SKILL.md', '--format=json'],
       { cwd: repoRoot, encoding: 'utf8' }
     );
 
-    expect(result.status).toBe(0);
+    expect(result.error).toBeUndefined();
+    expect(result.status, result.stderr).toBe(0);
     expect(result.stderr).toBe('');
     expect(JSON.parse(result.stdout).files['SKILL.md']).toBeDefined();
   });

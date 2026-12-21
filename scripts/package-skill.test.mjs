@@ -1,6 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,6 +15,7 @@ function fixture(t) {
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const git = (...args) => execFileSync('git', args, { cwd: root });
   git('init', '--quiet');
+  git('config', 'core.autocrlf', 'false');
   git('config', 'user.name', 'Sensei Test');
   git('config', 'user.email', 'test@example.invalid');
   const files = payloadPaths.map(path =>
@@ -42,7 +43,7 @@ test('packages only committed payload with matching checksum and provenance', t 
   assert.equal(provenance.sha256, digest);
   assert.deepEqual(JSON.parse(readFileSync(join(output, 'source.json'), 'utf8')), provenance);
   assert.equal(readFileSync(join(output, 'SHA256SUMS'), 'utf8'), `${digest}  sensei.tar.gz\n`);
-  const listing = execFileSync('tar', ['-tzf', join(output, 'sensei.tar.gz')]).toString().trim().split('\n');
+  const listing = execFileSync('tar', ['-tzf', join(output, 'sensei.tar.gz')]).toString().trim().split(/\r?\n/);
   assert.deepEqual(listing.filter(path => !path.endsWith('/')).sort(),
     files.map(path => `sensei/${path}`).sort());
   const skill = execFileSync('tar', ['-xzOf', join(output, 'sensei.tar.gz'), 'sensei/SKILL.md']).toString();
@@ -101,8 +102,10 @@ for (const skill of [
 
 test('rejects committed symbolic links', t => {
   const { root, git, output } = fixture(t);
-  symlinkSync('../LICENSE.txt', join(root, 'references/linked.txt'));
-  git('add', '.');
+  const path = 'references/linked.txt';
+  writeFileSync(join(root, path), '../LICENSE.txt');
+  const target = git('hash-object', '-w', path).toString().trim();
+  git('update-index', '--add', '--cacheinfo', `120000,${target},${path}`);
   git('commit', '--quiet', '-m', 'add symlink');
   assert.throws(() => packageSkill(root, output), /only regular files/);
 });
