@@ -329,7 +329,8 @@ a host loaded a skill.
 
 Version **1.7.0** adds Copilot CLI marketplace installation, clearer incomplete
 scan reporting, and a stronger cross-platform validation gate. See the
-[changelog](CHANGELOG.md) for the full release notes.
+[changelog](https://github.com/spboyer/sensei/blob/main/CHANGELOG.md) for the full
+release notes.
 GitHub is the authoritative release channel. Each release includes a compiled
 CLI tarball, source archive, provenance JSON, and checksums. npm is optional and
 may remain behind until its trusted-publisher binding is configured.
