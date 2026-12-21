@@ -620,8 +620,10 @@ git reset --soft HEAD~1  # Undo last commit
 
 From the repository root, restore the locked tooling dependencies with
 `npm ci --prefix scripts`, then run `npm run validate` for the TypeScript build,
-Vitest suite, and explicit Node contract tests. Validation fails if discovery is
-empty or any contract has no passing, non-skipped tests.
+test type-check, Vitest suite, and explicit Node contract tests. Validation
+fails if discovery is empty or any contract has no passing, non-skipped tests.
+To type-check the tests without running them or emitting build output, run
+`npm --prefix scripts run typecheck:tests`.
 To verify just the installed npm artifact after that restore, run
 `node --test scripts/packed-consumer.test.mjs`. It packs a disposable checkout
 and installs the tarball offline; it does not build in or modify the source tree.
