@@ -96,12 +96,153 @@ def check_trigger(prompt: str, keywords: list[str]) -> tuple[bool, list[str], fl
 
 # ── Test harness discovery ─────────────────────────────────────────────────
 
+_QUOTES = "\"'`"
+_ESCAPES = {"n": "\n", "r": "\r", "t": "\t"}
+# A "/" after these characters or keywords starts a regex literal rather than a division.
+_REGEX_PRECEDERS = set("(,=:[!&|?{};+-*%<>~^")
+_REGEX_KEYWORDS = {
+    "return", "typeof", "case", "do", "else", "in", "of", "void", "yield", "await", "delete", "new", "throw",
+}
+# A ")" closing one of these heads is followed by a statement, so "/" there starts a regex.
+_CONTROL_KEYWORDS = {"if", "while", "for", "with"}
+
+
+def _read_string(content: str, start: int) -> tuple[str, int]:
+    """Read the string literal opening at ``start``; return (value, end)."""
+    quote = content[start]
+    chars = []
+    i = start + 1
+    while i < len(content):
+        ch = content[i]
+        if ch == "\\" and i + 1 < len(content):
+            chars.append(_ESCAPES.get(content[i + 1], content[i + 1]))
+            i += 2
+        elif ch == quote:
+            return "".join(chars), i + 1
+        else:
+            chars.append(ch)
+            i += 1
+    raise ValueError(f"Unterminated string literal at offset {start}")
+
+
+def _regex_end(content: str, start: int) -> int | None:
+    """Return the end of the regex literal opening at ``start``, or None if it is not one."""
+    in_class = False
+    i = start + 1
+    while i < len(content) and content[i] != "\n":
+        ch = content[i]
+        if ch == "\\":
+            i += 2
+            continue
+        if ch == "[":
+            in_class = True
+        elif ch == "]":
+            in_class = False
+        elif ch == "/" and not in_class:
+            i += 1
+            while i < len(content) and content[i].isalpha():
+                i += 1
+            return i
+        i += 1
+    return None
+
+
+def _previous_code(code: list[str], start: int) -> tuple[int, str]:
+    """Return the index of the last non-space code char before ``start`` and the word ending there."""
+    i = start - 1
+    while i >= 0 and code[i].isspace():
+        i -= 1
+    word_end = i + 1
+    j = i
+    while j >= 0 and (code[j].isalnum() or code[j] in "_$"):
+        j -= 1
+    return i, "".join(code[j + 1 : word_end])
+
+
+def _opens_control_head(code: list[str], paren: int) -> bool:
+    """Whether the "(" at ``paren`` opens an if/while/for/with head (including ``for await``)."""
+    i, word = _previous_code(code, paren)
+    before, previous = _previous_code(code, i - len(word) + 1)
+    if before >= 0 and code[before] == ".":
+        return False
+    if word == "await":
+        return previous == "for"
+    return word in _CONTROL_KEYWORDS
+
+
+def _starts_regex(code: list[str], start: int, control_closers: set[int]) -> bool:
+    i, word = _previous_code(code, start)
+    if i < 0 or code[i] in _REGEX_PRECEDERS:
+        return True
+    if code[i] == ")":
+        return i in control_closers
+    return word in _REGEX_KEYWORDS
+
+
+def _lex(content: str) -> tuple[str, dict[int, tuple[str, int]]]:
+    """Blank comments, strings, and regex literals in place, keeping offsets.
+
+    Returns (code_only, strings) where ``strings`` maps each string literal's start
+    offset to its (value, end). Unterminated strings or block comments raise ValueError.
+    """
+    code = list(content)
+    strings: dict[int, tuple[str, int]] = {}
+
+    def blank(begin: int, end: int) -> None:
+        for j in range(begin, end):
+            if code[j] not in "\r\n":
+                code[j] = " "
+
+    i = 0
+    after_literal = False
+    paren_heads: list[bool] = []
+    control_closers: set[int] = set()
+    while i < len(content):
+        ch = content[i]
+        if ch in _QUOTES:
+            value, end = _read_string(content, i)
+            strings[i] = (value, end)
+            after_literal = True
+        elif content.startswith("//", i):
+            end = content.find("\n", i)
+            end = len(content) if end == -1 else end
+        elif content.startswith("/*", i):
+            end = content.find("*/", i + 2)
+            if end == -1:
+                raise ValueError(f"Unterminated block comment at offset {i}")
+            end += 2
+        elif (
+            ch == "/"
+            and not after_literal
+            and _starts_regex(code, i, control_closers)
+            and (end := _regex_end(content, i)) is not None
+        ):
+            after_literal = True
+        else:
+            if ch == "(":
+                paren_heads.append(_opens_control_head(code, i))
+            elif ch == ")" and paren_heads and paren_heads.pop():
+                control_closers.add(i)
+            if not ch.isspace():
+                after_literal = False
+            i += 1
+            continue
+        blank(i, end)
+        i = end
+    return "".join(code), strings
+
+
 def parse_trigger_arrays(test_file: Path) -> dict:
     """Parse shouldTrigger/shouldNotTrigger arrays from a triggers.test.ts file.
 
-    Uses regex to extract string arrays without needing a TS parser.
+    A small lexer skips comments, strings, and regex literals, so commented-out
+    arrays are ignored and brackets inside prompts do not close the array.
     """
     content = test_file.read_text()
+    try:
+        code_only, literals = _lex(content)
+    except ValueError as exc:
+        raise ValueError(f"{exc} in {test_file}") from exc
     result = {"should_trigger": [], "should_not_trigger": []}
 
     # Match arrays like: shouldTrigger = ["...", "..."] or const shouldTriggerPrompts = [...]
@@ -109,38 +250,25 @@ def parse_trigger_arrays(test_file: Path) -> dict:
         (r"shouldTrigger(?:Prompts)?(?:\s*:\s*\w+(?:\[\])?)?\s*=\s*\[", "should_trigger"),
         (r"shouldNotTrigger(?:Prompts)?(?:\s*:\s*\w+(?:\[\])?)?\s*=\s*\[", "should_not_trigger"),
     ]:
-        match = re.search(var_pattern, content, re.IGNORECASE)
-        if match:
-            start = match.end()
-            # Find the closing bracket, handling nested strings
-            depth = 1
-            i = start
-            while i < len(content) and depth > 0:
-                if content[i] == "[":
-                    depth += 1
-                elif content[i] == "]":
-                    depth -= 1
-                i += 1
-            if depth > 0:
-                raise ValueError(f"Unterminated {key} array in {test_file}")
-            array_text = content[start : i - 1]
-            # Strip single-line comments to avoid extracting commented-out prompts
-            array_text = re.sub(r"//.*$", "", array_text, flags=re.MULTILINE)
-            # Strip block comments
-            array_text = re.sub(r"/\*.*?\*/", "", array_text, flags=re.DOTALL)
-            # Extract strings from the array — handle ", ', and ` delimiters
-            # Use separate passes for each quote type to avoid apostrophe truncation
-            strings = re.findall(r'"([^"]*)"', array_text)
-            strings += re.findall(r"'([^']*)'", array_text)
-            strings += re.findall(r"`([^`]*)`", array_text)
-            # Deduplicate while preserving order
-            seen = set()
-            unique = []
-            for s in strings:
-                if s and s not in seen:
-                    seen.add(s)
-                    unique.append(s)
-            result[key] = unique
+        match = re.search(var_pattern, code_only, re.IGNORECASE)
+        if not match:
+            continue
+        strings = []
+        depth = 1
+        i = match.end()
+        while i < len(code_only) and depth > 0:
+            if i in literals:
+                value, i = literals[i]
+                strings.append(value)
+                continue
+            if code_only[i] == "[":
+                depth += 1
+            elif code_only[i] == "]":
+                depth -= 1
+            i += 1
+        if depth > 0:
+            raise ValueError(f"Unterminated {key} array in {test_file}")
+        result[key] = list(dict.fromkeys(s for s in strings if s))
 
     return result
 
