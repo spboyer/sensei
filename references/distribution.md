@@ -45,7 +45,7 @@ package and `RELEASE-SHA256SUMS`, verify, then install the local file:
 base=https://github.com/spboyer/sensei/releases/download/v1.7.1
 curl -fsSLO "$base/spboyer-sensei-1.7.1.tgz"
 curl -fsSLO "$base/RELEASE-SHA256SUMS"
-grep ' spboyer-sensei-1\.7\.0\.tgz$' RELEASE-SHA256SUMS | sha256sum --check &&
+grep ' spboyer-sensei-1\.7\.1\.tgz$' RELEASE-SHA256SUMS | sha256sum --check &&
   npm install --global ./spboyer-sensei-1.7.1.tgz
 ```
 
@@ -53,7 +53,7 @@ grep ' spboyer-sensei-1\.7\.0\.tgz$' RELEASE-SHA256SUMS | sha256sum --check &&
 $base = 'https://github.com/spboyer/sensei/releases/download/v1.7.1'
 Invoke-WebRequest "$base/spboyer-sensei-1.7.1.tgz" -OutFile spboyer-sensei-1.7.1.tgz
 Invoke-WebRequest "$base/RELEASE-SHA256SUMS" -OutFile RELEASE-SHA256SUMS
-$expected = ((Select-String -Path RELEASE-SHA256SUMS -Pattern 'spboyer-sensei-1\.7\.0\.tgz$').Line -split '\s+')[0]
+$expected = ((Select-String -Path RELEASE-SHA256SUMS -Pattern 'spboyer-sensei-1\.7\.1\.tgz$').Line -split '\s+')[0]
 if ((Get-FileHash spboyer-sensei-1.7.1.tgz -Algorithm SHA256).Hash -eq $expected) { npm install --global .\spboyer-sensei-1.7.1.tgz } else { Write-Error 'Checksum mismatch; not installing.' }
 ```
 
