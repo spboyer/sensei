@@ -2,14 +2,13 @@
  * Count tokens in markdown files
  */
 
-import { readFileSync, existsSync, statSync } from 'node:fs';
 import { relative } from 'node:path';
-import { findMarkdownFiles, reportDiscoveryErrorWhenDebug, resolvePathFromRoot, resolveRootDir } from './utils.js';
+import { collectMarkdownFiles, readScannedFiles, reportScanErrors, resolveRootDir } from './utils.js';
 import {
   estimateTokens,
   normalizePath,
-  getErrorMessage,
   type TokenMetadata,
+  type TokenScanError,
   type RootConfigOptions
 } from './types.js';
 
@@ -34,24 +33,23 @@ interface FileResult {
   readonly lines: number;
 }
 
+interface ScanSummary {
+  readonly readableFiles: number;
+  readonly failedFiles: number;
+  readonly errors: TokenScanError[];
+  readonly complete: boolean;
+}
+
 /**
- * Counts tokens in a single file.
+ * Counts tokens in a single file's content.
  */
-function countFile(filePath: string, rootDir: string): FileResult | null {
-  try {
-    const content = readFileSync(filePath, 'utf-8');
-    const relativePath = normalizePath(relative(rootDir, filePath));
-    
-    return {
-      path: relativePath,
-      tokens: estimateTokens(content),
-      characters: content.length,
-      lines: content.split('\n').length
-    };
-  } catch (error) {
-    console.error(`⚠️  Error reading ${filePath}: ${getErrorMessage(error)}`);
-    return null;
-  }
+function countFile(filePath: string, content: string, rootDir: string): FileResult {
+  return {
+    path: normalizePath(relative(rootDir, filePath)),
+    tokens: estimateTokens(content),
+    characters: content.length,
+    lines: content.split('\n').length
+  };
 }
 
 /**
@@ -75,40 +73,48 @@ function sortResults(results: FileResult[], sort: string): FileResult[] {
 /**
  * Outputs results as a formatted table.
  */
-function outputTable(results: FileResult[], showTotal: boolean): void {
-  if (results.length === 0) {
+function outputTable(results: FileResult[], showTotal: boolean, scan: ScanSummary): void {
+  if (results.length === 0 && scan.complete) {
     console.log('No markdown files found.');
     return;
   }
-  
-  const maxPathLen = Math.max(...results.map(r => r.path.length), 4);
-  const header = `${'File'.padEnd(maxPathLen)}  ${'Tokens'.padStart(8)}  ${'Chars'.padStart(8)}  ${'Lines'.padStart(6)}`;
-  
-  console.log(header);
-  console.log('-'.repeat(header.length));
-  
-  for (const result of results) {
-    console.log(
-      `${result.path.padEnd(maxPathLen)}  ${result.tokens.toString().padStart(8)}  ${result.characters.toString().padStart(8)}  ${result.lines.toString().padStart(6)}`
-    );
-  }
-  
-  if (showTotal) {
+
+  if (results.length > 0) {
+    const maxPathLen = Math.max(...results.map(r => r.path.length), 4);
+    const header = `${'File'.padEnd(maxPathLen)}  ${'Tokens'.padStart(8)}  ${'Chars'.padStart(8)}  ${'Lines'.padStart(6)}`;
+
+    console.log(header);
     console.log('-'.repeat(header.length));
-    const totalTokens = results.reduce((sum, r) => sum + r.tokens, 0);
-    const totalChars = results.reduce((sum, r) => sum + r.characters, 0);
-    const totalLines = results.reduce((sum, r) => sum + r.lines, 0);
-    console.log(
-      `${'Total'.padEnd(maxPathLen)}  ${totalTokens.toString().padStart(8)}  ${totalChars.toString().padStart(8)}  ${totalLines.toString().padStart(6)}`
-    );
-    console.log(`\n${results.length} file(s) scanned`);
+
+    for (const result of results) {
+      console.log(
+        `${result.path.padEnd(maxPathLen)}  ${result.tokens.toString().padStart(8)}  ${result.characters.toString().padStart(8)}  ${result.lines.toString().padStart(6)}`
+      );
+    }
+
+    if (showTotal) {
+      console.log('-'.repeat(header.length));
+      const totalTokens = results.reduce((sum, r) => sum + r.tokens, 0);
+      const totalChars = results.reduce((sum, r) => sum + r.characters, 0);
+      const totalLines = results.reduce((sum, r) => sum + r.lines, 0);
+      console.log(
+        `${'Total'.padEnd(maxPathLen)}  ${totalTokens.toString().padStart(8)}  ${totalChars.toString().padStart(8)}  ${totalLines.toString().padStart(6)}`
+      );
+      if (scan.complete) console.log(`\n${results.length} file(s) scanned`);
+    }
+  }
+
+  if (!scan.complete) {
+    const prefix = results.length > 0 ? '\n' : '';
+    const discovered = scan.readableFiles + scan.failedFiles;
+    console.log(`${prefix}${scan.readableFiles}/${discovered} file(s) scanned \u2014 scan incomplete (${scan.failedFiles} unreadable)`);
   }
 }
 
 /**
  * Outputs results as JSON.
  */
-function outputJson(results: FileResult[]): void {
+function outputJson(results: FileResult[], scan: ScanSummary): void {
   const metadata: TokenMetadata = {
     generatedAt: new Date().toISOString(),
     totalTokens: results.reduce((sum, r) => sum + r.tokens, 0),
@@ -123,9 +129,13 @@ function outputJson(results: FileResult[]): void {
           lastUpdated: new Date().toISOString()
         }
       ])
-    )
+    ),
+    discoveredFiles: scan.readableFiles + scan.failedFiles,
+    failedFiles: scan.failedFiles,
+    complete: scan.complete,
+    errors: scan.errors
   };
-  
+
   console.log(JSON.stringify(metadata, null, 2));
 }
 
@@ -135,43 +145,27 @@ function outputJson(results: FileResult[]): void {
 export function count(paths: string[], options: CountOptions = {}): void {
   const opts = { ...DEFAULT_OPTIONS, ...options };
   const rootDir = resolveRootDir(opts.root);
-  
-  let filesToProcess: string[] = [];
-  
-  if (paths.length === 0) {
-    // Scan current directory
-    filesToProcess = findMarkdownFiles(rootDir, reportDiscoveryErrorWhenDebug);
-  } else {
-    // Process specified paths
-    for (const p of paths) {
-      const fullPath = resolvePathFromRoot(rootDir, p);
-      
-      if (!existsSync(fullPath)) {
-        throw new Error(`Path not found: ${p}`);
-      }
-      
-      const stats = statSync(fullPath);
-      if (stats.isDirectory()) {
-        filesToProcess.push(...findMarkdownFiles(fullPath, reportDiscoveryErrorWhenDebug));
-      } else {
-        filesToProcess.push(fullPath);
-      }
-    }
-  }
-  
-  // Count tokens in each file
-  const results = filesToProcess
-    .map(file => countFile(file, rootDir))
-    .filter((r): r is FileResult => r !== null)
-    .filter(r => r.tokens >= (opts.minTokens ?? 0));
-  
+  const errors: TokenScanError[] = [];
+  const filesToProcess = collectMarkdownFiles(rootDir, paths, errors);
+  const { results: readable, failedFiles } = readScannedFiles(
+    filesToProcess,
+    (file, content) => countFile(file, content, rootDir),
+    errors
+  );
+  const scan: ScanSummary = { readableFiles: readable.length, failedFiles, errors, complete: errors.length === 0 };
+  const results = readable.filter(r => r.tokens >= (opts.minTokens ?? 0));
+
   // Sort results
   const sorted = sortResults(results, opts.sort ?? 'path');
-  
+
   // Output results
   if (opts.format === 'json') {
-    outputJson(sorted);
+    outputJson(sorted, scan);
   } else {
-    outputTable(sorted, opts.showTotal ?? true);
+    outputTable(sorted, opts.showTotal ?? true, scan);
+    if (!scan.complete) console.error('Token count scan is incomplete.');
   }
+
+  reportScanErrors(errors);
+  if (!scan.complete) process.exitCode = 1;
 }

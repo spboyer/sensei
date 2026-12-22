@@ -216,7 +216,11 @@ source bundle, provenance JSON, and checksum manifests.
 
 Invalid limits or an incomplete check fail even without `--strict`. See
 [token limits configuration](references/configuration.md#token-limits) for
-fallback behavior and how JSON reports indicate incomplete scans.
+fallback behavior and how JSON reports indicate incomplete scans. The `count`
+and `suggest` commands also exit 1 when discovery or file reads are incomplete;
+their table/text output identifies the unreadable count, and JSON adds
+`complete`, `discoveredFiles`, `failedFiles`, and `errors` fields while retaining
+any results from readable files.
 
 #### GitHub Action
 
