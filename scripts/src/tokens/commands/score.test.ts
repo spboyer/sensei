@@ -449,6 +449,75 @@ describe('checkCrossModelDensity', () => {
     expect(checks.find(check => check.name === 'cross-model-word-count')?.status).toBe('ok');
     expect(checks.find(check => check.name === 'cross-model-anti-trigger')?.status).toBe('ok');
   });
+
+  describe('trigger format with negative routing clauses (#127)', () => {
+    const NEGATIVE_FOUND = 'Negative routing clause found; validate it with near-miss and sibling-routing cases';
+    const NO_TRIGGER = 'Consider explicit scope or WHEN: phrases; no special keyword is required by the specification';
+    const USE_FOR_TRIGGER = 'Uses USE FOR: trigger format (accepted Sensei convention)';
+    const WHEN_TRIGGER = 'Uses WHEN: trigger format (Sensei convention)';
+
+    function check(description: string, name: string) {
+      return checkCrossModelDensity(description).find(c => c.name === name);
+    }
+
+    it.each([
+      ['issue fixture', 'Analyze meeting notes. DO NOT USE FOR: sending messages.'],
+      ['multiple spaces', 'Analyze meeting notes. DO  NOT   USE  FOR: sending messages.'],
+      ['newlines', 'Analyze meeting notes. DO NOT\nUSE\nFOR: sending messages.'],
+      ['straight apostrophe', "Analyze meeting notes. DON'T USE FOR: sending messages."],
+      ['curly apostrophe', 'Analyze meeting notes. DON’T USE FOR: sending messages.'],
+      ['no apostrophe', 'Analyze meeting notes. DONT USE FOR: sending messages.'],
+      ['space before colon', 'Analyze meeting notes. DO NOT USE FOR : sending messages.'],
+      ['lowercase', 'Analyze meeting notes. do not use for: sending messages.'],
+      ['NOT FOR', 'Analyze meeting notes. NOT FOR: sending messages.'],
+      ['DO NOT USE WHEN', 'Analyze meeting notes. DO NOT USE WHEN: sending messages.']
+    ])('warns when only a negative clause is present (%s)', (_label, description) => {
+      expect(check(description, 'cross-model-trigger-format')).toMatchObject({ status: 'warning', message: NO_TRIGGER });
+      expect(check(description, 'cross-model-anti-trigger')).toMatchObject({ status: 'ok', message: NEGATIVE_FOUND });
+    });
+
+    it.each([
+      ['positive first', 'Analyze meeting notes. USE FOR: summarizing meetings. DO NOT USE FOR: sending messages.'],
+      ['negative first', 'Analyze meeting notes. DO NOT USE FOR: sending messages. USE FOR: summarizing meetings.'],
+      ['space before colon', "Analyze meeting notes. DON'T USE FOR: sending messages. USE FOR : summarizing meetings."]
+    ])('accepts a positive USE FOR: beside a negative clause (%s)', (_label, description) => {
+      expect(check(description, 'cross-model-trigger-format')).toMatchObject({ status: 'ok', message: USE_FOR_TRIGGER });
+      expect(check(description, 'cross-model-anti-trigger')?.message).toBe(NEGATIVE_FOUND);
+    });
+
+    it.each([
+      'Analyze meeting notes. DO NOT USE FOR: examples labeled USE FOR: outside.',
+      'Analyze meeting notes. DO NOT USE WHEN: a request says WHEN: classify.'
+    ])('does not count positive markers inside a negative clause: %s', description => {
+      expect(check(description, 'cross-model-trigger-format')).toMatchObject({ status: 'warning', message: NO_TRIGGER });
+      expect(check(description, 'cross-model-anti-trigger')?.message).toBe(NEGATIVE_FOUND);
+    });
+
+    it.each([
+      'Analyze meeting notes. WHEN: "summarize meeting". DO NOT USE FOR: sending messages.',
+      'Analyze meeting notes. DO NOT USE WHEN: sending messages. WHEN: "summarize meeting".'
+    ])('reports optimal for WHEN: beside a negative clause: %s', description => {
+      expect(check(description, 'cross-model-trigger-format')).toMatchObject({ status: 'optimal', message: WHEN_TRIGGER });
+    });
+
+    it('warns for a plain description without trigger clauses', () => {
+      const description = 'Analyze meeting notes.';
+      expect(check(description, 'cross-model-trigger-format')).toMatchObject({ status: 'warning', message: NO_TRIGGER });
+      expect(check(description, 'cross-model-anti-trigger')?.message).toBe('No negative routing clause found');
+    });
+
+    it('does not treat REUSE FOR: as a USE FOR: trigger', () => {
+      expect(check('Analyze meeting notes. REUSE FOR: summarizing meetings.', 'cross-model-trigger-format'))
+        .toMatchObject({ status: 'warning', message: NO_TRIGGER });
+    });
+
+    it('normalizes a negative-only description to a warning finding while the portable spec passes', () => {
+      const result = scoreSkillContent('---\nname: anti\ndescription: "Analyze meeting notes. DO NOT USE FOR: sending messages."\n---\n\n# Analyze notes\n');
+      expect(result.findings?.find(f => f.id === 'cross-model-trigger-format')?.state).toBe('warning');
+      expect(result.findings?.find(f => f.id === 'cross-model-anti-trigger')?.message).toBe(NEGATIVE_FOUND);
+      expect(result.profiles?.find(p => p.profile === 'portable-spec')?.state).toBe('pass');
+    });
+  });
 });
 
 // ---------------------------------------------------------------------------

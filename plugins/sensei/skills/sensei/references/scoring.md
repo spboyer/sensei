@@ -106,6 +106,11 @@ not measure contamination or model internals. Negative boundaries can help some
 deployments. Test actual activation with realistic positives, paraphrases, and
 near-miss prompts instead of requiring `DO NOT USE FOR:` syntax.
 
+Negative clauses (`DO NOT USE FOR:`, `DON'T USE FOR:`, `NOT FOR:`, and
+`DO NOT USE WHEN:`, in any case or spacing) don't satisfy the
+`cross-model-trigger-format` convention. A description with only a negative
+clause gets the advisory warning; the portable spec still passes.
+
 The `cross-model-*` identifiers are retained for API compatibility. Description
 length and explicit negative boundaries are observations, not default warnings;
 test their effect on the target host.
