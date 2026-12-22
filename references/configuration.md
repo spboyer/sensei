@@ -64,31 +64,37 @@ for manual review.
 | Workflow soft target | 500 | Specify a target in the workflow prompt |
 | Configured check limit | `.token-limits.json` | `--config=path/to/limits.json` |
 
-The 500-token target is advisory; the spec recommends under 5000 tokens, not a
-mandatory hard limit. A limits file can define just `defaults`:
+The 500-token target is advisory; the spec recommends under 5000. A limits file
+can define just `defaults`:
 
 ```json
 {"defaults":{"SKILL.md":500,"*.md":2000}}
 ```
 
-`overrides` is optional and defaults to an empty map. Limits must be finite,
-non-negative numbers. `check` and `suggest` use `--config` if supplied (relative
-paths resolve from `--root`), otherwise they look for `.token-limits.json` at
-the root. Only an absent auto-discovered config uses built-in limits. A missing
-explicit config or any unreadable or invalid config fails before scanning, with
-a diagnostic on stderr and no JSON report.
+`overrides` defaults to an empty map; limits must be finite, non-negative
+numbers. `check` and `suggest` use `--config` (relative to `--root`) or discover
+`.token-limits.json` at the root. Only an absent discovered config uses built-in
+limits. Missing explicit, unreadable, or invalid config fails before scanning
+with a stderr diagnostic and no JSON report.
 
-`check` exits 1 for discovery or read failures, or for limit breaches with
-`--strict`. Unless `--quiet` is set, incomplete table output ends with
-`1/2 files within limits — scan incomplete (1 unreadable)`, even with no
-readable files. Discovery failures do not inflate the denominator.
+`check` exits 1 for discovery/read failures, or limit breaches with `--strict`.
+Unless `--quiet`, incomplete table output ends with
+`1/2 files within limits — scan incomplete (1 unreadable)`, even if none are
+readable. Discovery failures do not inflate the denominator.
 
-`check --format=json` writes one report to stdout, with `complete`, `results`,
-and `errors` (each with a `stage` of `discovery` or `read`, absolute `path`,
-and `message`). `totalFiles` counts readable results; `discoveredFiles` adds
-`failedFiles` (unique paths that failed reads). Discovery errors do not add
-to these counts. Complete scans have `errors: []`. Scan diagnostics go to
-stderr even with `--quiet`. See [scoring](scoring.md).
+`check --format=json` includes `complete`, `results`, and `errors` (`stage`,
+absolute `path`, and `message`). `totalFiles` counts readable results;
+`discoveredFiles` adds unique read failures (`failedFiles`), not discovery
+errors. Complete scans have `errors: []`. Diagnostics go to stderr, even with
+`--quiet`. See [scoring](scoring.md).
+
+`count` and `suggest` likewise exit 1 on discovery/read errors, report them on
+stderr, and preserve readable results. Their JSON adds `complete`,
+`discoveredFiles`, `failedFiles`, and `errors`.
+`discoveredFiles` counts readable files plus unique read failures; discovery
+errors do not affect counts. Incomplete table/text output ends with
+`scan incomplete (N unreadable)` and omits success summaries. Missing selected
+paths still fail rather than producing an incomplete report.
 
 Set workflow overrides in the prompt, e.g. `target High adherence`, `max 3
 iterations`, or `token target 800`. Use `--fast` for a manual `prompts.md` review

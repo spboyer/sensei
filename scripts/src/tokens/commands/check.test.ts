@@ -21,6 +21,7 @@ vi.mock(import('node:fs'), async importOriginal => {
         return Reflect.apply(target, thisArg, args);
       }
     });
+
   }
   return {
     ...fs,
@@ -256,22 +257,12 @@ describe('token scan error handling', () => {
     expect(process.exitCode).toBe(1);
   });
 
-  it.each([false, true])('retains debug-only discovery for shared consumers (DEBUG: %s)', { timeout: GIT_FIXTURE_TIMEOUT_MS }, debug => {
+  it.each([false, true])('retains debug-only discovery for compare (DEBUG: %s)', { timeout: GIT_FIXTURE_TIMEOUT_MS }, debug => {
     if (debug) vi.stubEnv('DEBUG', '1');
     const directory = join(root, 'unreadable');
     mkdirSync(directory);
     deny('readdir', directory);
     const expectedErrors = debug ? [`Failed to read directory ${directory}: ${cause}`] : [];
-    writeFileSync(join(root, '.token-limits.json'), '{"defaults":{"*.md":0},"overrides":{}}');
-
-    for (const paths of [[], ['.']]) {
-      count(paths, { root, format: 'json' });
-      expect(JSON.parse(stdout.pop()!).files['good.md']).toMatchObject({ tokens: 2 });
-      expect(stderr.splice(0)).toEqual(expectedErrors);
-      suggest(paths, { root, format: 'json' });
-      expect(JSON.parse(stdout.pop()!).analyses).toEqual([expect.objectContaining({ file: 'good.md' })]);
-      expect(stderr.splice(0)).toEqual(expectedErrors);
-    }
 
     const git = (...args: string[]) => execFileSync('git', args, { cwd: root, stdio: 'pipe' });
     git('init', '-q');
@@ -292,5 +283,106 @@ describe('token scan error handling', () => {
     expect(stderr).toEqual(expectedErrors);
     expect(process.exitCode).toBeUndefined();
     expect(exits).toEqual([]);
+  });
+
+  describe.each(['count', 'suggest'] as const)('%s scan completeness', command => {
+    const summaryNoun = command === 'count' ? 'file(s) scanned' : 'files analyzed';
+
+    beforeEach(() => {
+      writeFileSync(join(root, '.token-limits.json'), '{"defaults":{"*.md":0},"overrides":{}}');
+    });
+
+    function run(paths: string[], format: 'json' | 'table'): void {
+      if (command === 'count') count(paths, { root, format });
+      else suggest(paths, { root, format: format === 'json' ? 'json' : 'text' });
+    }
+
+    function expectGoodReported(report: { files?: object; analyses?: object[] }): void {
+      if (command === 'count') expect(Object.keys(report.files!)).toEqual(['good.md']);
+      else expect(report.analyses).toEqual([expect.objectContaining({ file: 'good.md' })]);
+    }
+
+    function expectIncompleteJson(stage: string, path: string, failedFiles: number): void {
+      expect(stdout).toHaveLength(1);
+      const report = JSON.parse(stdout[0]);
+      expect(report).toMatchObject({
+        complete: false, errors: [{ stage, path, message: cause }], discoveredFiles: 1 + failedFiles, failedFiles
+      });
+      expectGoodReported(report);
+      expect(stderr).toEqual([expect.stringContaining(path)]);
+      expect(stderr[0]).toContain(cause);
+      expect(process.exitCode).toBe(1);
+      expect(exits).toEqual([]);
+    }
+
+    it.each([false, true])('records a directory readdir failure (explicit: %s)', explicit => {
+      const directory = join(root, 'unreadable');
+      mkdirSync(directory);
+      deny('readdir', directory);
+      run(explicit ? ['.'] : [], 'json');
+      expectIncompleteJson('discovery', directory, 0);
+    });
+
+    it.each([false, true])('keeps readable results beside a failed read (explicit: %s)', explicit => {
+      const file = join(root, 'unreadable.md');
+      writeFileSync(file, '# unreadable');
+      deny('read', file);
+      run(explicit ? ['unreadable.md', 'good.md'] : [], 'json');
+      expectIncompleteJson('read', file, 1);
+    });
+
+    it.each(['EPERM', 'EBUSY'])('records an explicit path stat failure (%s) as a discovery error', code => {
+      const file = join(root, 'unreadable.md');
+      writeFileSync(file, '# unreadable');
+      deny('stat', file, code);
+      run(['unreadable.md', 'good.md'], 'json');
+      expectIncompleteJson('discovery', file, 0);
+    });
+
+    it('never prints success text when every selected file is unreadable', () => {
+      const file = join(root, 'good.md');
+      deny('read', file);
+      run(['good.md'], 'table');
+      expect(stdout.map(line => line.trim())).toEqual([`0/1 ${summaryNoun} \u2014 scan incomplete (1 unreadable)`]);
+      expect(stderr.join('\n')).toMatch(/incomplete/i);
+      expect(stderr.join('\n')).toContain(file);
+      expect(stderr.join('\n')).toContain(cause);
+      expect(process.exitCode).toBe(1);
+    });
+
+    it('never prints success text for a discovery-only failure', () => {
+      const directory = join(root, 'empty');
+      mkdirSync(directory);
+      deny('readdir', directory);
+      run(['empty'], 'table');
+      expect(stdout.map(line => line.trim())).toEqual([`0/0 ${summaryNoun} \u2014 scan incomplete (0 unreadable)`]);
+      expect(stderr).toContainEqual(expect.stringContaining(directory));
+      expect(process.exitCode).toBe(1);
+    });
+
+    it('ends mixed table output with the incomplete summary', () => {
+      const file = join(root, 'unreadable.md');
+      writeFileSync(file, '# unreadable');
+      deny('read', file);
+      run([], 'table');
+      expect(stdout.join('\n')).toContain('good.md');
+      expect(stdout.at(-1)?.trim()).toBe(`1/2 ${summaryNoun} \u2014 scan incomplete (1 unreadable)`);
+      expect(process.exitCode).toBe(1);
+    });
+
+    it('reports a clean scan as complete and leaves the exit code unset', () => {
+      run([], 'json');
+      const report = JSON.parse(stdout.pop()!);
+      expect(report).toMatchObject({ complete: true, errors: [], discoveredFiles: 1, failedFiles: 0 });
+      expectGoodReported(report);
+      run([], 'table');
+      expect(stdout.join('\n')).not.toMatch(/incomplete/i);
+      expect(stderr).toEqual([]);
+      expect(process.exitCode).toBeUndefined();
+    });
+
+    it('still throws for a missing explicit path', () => {
+      expect(() => run(['missing.md'], 'json')).toThrow('Path not found: missing.md');
+    });
   });
 });

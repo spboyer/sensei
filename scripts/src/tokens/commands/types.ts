@@ -14,8 +14,27 @@ interface TokenCount {
 export interface TokenMetadata {
   readonly generatedAt: string;
   readonly totalTokens: number;
+  /** Number of reported readable files (after `--min-tokens`). */
   readonly totalFiles: number;
   readonly files: Record<string, TokenCount>;
+  /** Readable files plus unique file paths that failed during reads. */
+  readonly discoveredFiles: number;
+  /** Unique file paths that failed during reads, excluding discovery errors. */
+  readonly failedFiles: number;
+  readonly complete: boolean;
+  readonly errors: TokenScanError[];
+}
+
+export interface SuggestReport {
+  readonly timestamp: string;
+  readonly analyses: FileAnalysis[];
+  readonly totalPotentialSavings: number;
+  /** Readable files plus unique file paths that failed during reads. */
+  readonly discoveredFiles: number;
+  /** Unique file paths that failed during reads, excluding discovery errors. */
+  readonly failedFiles: number;
+  readonly complete: boolean;
+  readonly errors: TokenScanError[];
 }
 
 /**

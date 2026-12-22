@@ -2,8 +2,9 @@
  * Shared utility functions for token commands
  */
 
-import { readFileSync, readdirSync, lstatSync, Dirent } from 'node:fs';
+import { readFileSync, readdirSync, lstatSync, statSync, Dirent, type Stats } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
+import { assertRealPathWithinRoot, resolveLexicalPathFromRoot } from '../../paths.js';
 import type { TokenLimitsConfig, TokenScanError } from './types.js';
 import {
   DEFAULT_LIMITS,
@@ -14,7 +15,7 @@ import {
   getErrorMessage
 } from './types.js';
 
-export { assertRealPathWithinRoot, resolveLexicalPathFromRoot, resolvePathFromRoot, resolveRootDir } from '../../paths.js';
+export { resolvePathFromRoot, resolveRootDir } from '../../paths.js';
 
 /**
  * Loads token limits configuration from .token-limits.json or returns defaults.
@@ -189,6 +190,69 @@ export function findMarkdownFiles(dir: string, onDirectoryError: (issue: TokenSc
 
   walk(dir);
   return files;
+}
+
+/**
+ * Resolves the root or explicit paths to markdown files, recording discovery
+ * failures (unreadable directories, stat/realpath errors) instead of throwing.
+ * A path that does not exist still throws.
+ */
+export function collectMarkdownFiles(rootDir: string, paths: readonly string[], errors: TokenScanError[]): string[] {
+  const scanDirectory = (dir: string) => findMarkdownFiles(dir, issue => { errors.push(issue); });
+  if (paths.length === 0) return scanDirectory(rootDir);
+
+  const files: string[] = [];
+  for (const p of paths) {
+    const fullPath = resolveLexicalPathFromRoot(rootDir, p);
+    let stats: Stats | undefined;
+    try {
+      stats = statSync(fullPath, { throwIfNoEntry: false });
+      if (stats) assertRealPathWithinRoot(rootDir, fullPath, p);
+    } catch (error) {
+      if (!getFsErrorCode(error)) throw error;
+      errors.push({ stage: 'discovery', path: fullPath, message: getErrorMessage(error) });
+      continue;
+    }
+
+    if (!stats) throw new Error(`Path not found: ${p}`);
+    if (stats.isDirectory()) {
+      files.push(...scanDirectory(fullPath));
+    } else {
+      files.push(fullPath);
+    }
+  }
+  return files;
+}
+
+/**
+ * Reads each file, splitting readable results from read failures.
+ */
+export function readScannedFiles<T>(
+  files: readonly string[],
+  measure: (filePath: string, content: string) => T,
+  errors: TokenScanError[]
+): { results: T[]; failedFiles: number } {
+  const results: T[] = [];
+  const failedPaths = new Set<string>();
+  for (const file of files) {
+    let content: string;
+    try {
+      content = readFileSync(file, 'utf-8');
+    } catch (error) {
+      errors.push({ stage: 'read', path: file, message: getErrorMessage(error) });
+      failedPaths.add(file);
+      continue;
+    }
+    results.push(measure(file, content));
+  }
+  return { results, failedFiles: failedPaths.size };
+}
+
+export function reportScanErrors(errors: readonly TokenScanError[]): void {
+  for (const { stage, path, message } of errors) {
+    const operation = stage === 'discovery' ? 'discovering markdown at' : 'reading';
+    console.error(`Error ${operation} ${path}: ${message}`);
+  }
 }
 
 export function reportDiscoveryErrorWhenDebug(issue: TokenScanError): void {
