@@ -11,15 +11,13 @@ const repo = 'https://github.com/spboyer/sensei';
     <a class="text-orange-accent" href={`${base}/`}>Sensei home</a>
     <h1 class="mt-6 text-4xl font-bold tracking-tight">Sensei releases</h1>
 
-    <h2 class="mt-10 text-2xl font-semibold">What's new in 1.7.0</h2>
+    <h2 class="mt-10 text-2xl font-semibold">What's new in 1.7.1</h2>
     <ul class="mt-4 list-disc space-y-3 pl-6 text-mid-gray">
       <li>
-        Install the skill from the
-        <a class="text-orange-accent" href={`${base}/#quick-start`}>Copilot CLI marketplace</a>
-        without cloning it by hand. The Sensei engine is still a separate install.
+        Detect incomplete scans in scripts: <code>count</code> and <code>suggest</code>
+        now exit with status <code>1</code>. JSON includes partial results and scan errors.
       </li>
-      <li>Tell when a token-limit scan is incomplete, even if no files were readable. JSON reports distinguish discovered files from unreadable files.</li>
-      <li>Trust the same validation gate on Linux and Windows, with pinned Actions, hash-locked optional GEPA dependencies, and a check of Sensei's own skill.</li>
+      <li>Keep exclusions such as <code>DO NOT USE FOR:</code> separate from positive triggers in advisory scoring.</li>
     </ul>
     <p class="mt-6 text-mid-gray">
       See the <a class="text-orange-accent" href={`${repo}/blob/main/CHANGELOG.md`}>changelog</a>

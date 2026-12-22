@@ -4,6 +4,18 @@
 
 No unreleased changes.
 
+## 1.7.1 - 2026-12-22
+
+### Fixes
+
+- `count` and `suggest` now report incomplete scans and exit with status `1`
+  when discovery or file reads fail. JSON output retains the available results
+  and adds `complete`, `discoveredFiles`, `failedFiles`, and `errors`
+  ([#146](https://github.com/spboyer/sensei/pull/146)).
+- Negative clauses such as `DO NOT USE FOR:` no longer count as positive
+  trigger formats in advisory scoring
+  ([#147](https://github.com/spboyer/sensei/pull/147)).
+
 ## 1.7.0 - 2026-12-21
 
 ### Installation
