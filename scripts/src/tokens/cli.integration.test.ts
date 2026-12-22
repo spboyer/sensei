@@ -49,6 +49,27 @@ Analyze external skills.
     )).toBe(true);
   });
 
+  it('does not report a negative-only description as a positive USE FOR: trigger (#127)', () => {
+    const skillDir = join(tempDir, 'anti');
+    mkdirSync(skillDir);
+    writeFileSync(join(skillDir, 'SKILL.md'), `---
+name: anti
+description: "Analyze meeting notes. DO NOT USE FOR: sending messages."
+---
+
+# Analyze notes
+`);
+
+    const result = JSON.parse(runCli(['score', 'anti', '--root', tempDir, '--format=json'], process.cwd()));
+    const checks = result.checks as Array<{ name: string; status: string; message: string }>;
+    const findings = result.findings as Array<{ id: string; state: string }>;
+    expect(checks.find(check => check.name === 'cross-model-trigger-format')?.status).toBe('warning');
+    expect(checks.find(check => check.name === 'cross-model-anti-trigger')?.message)
+      .toBe('Negative routing clause found; validate it with near-miss and sibling-routing cases');
+    expect(findings.find(finding => finding.id === 'cross-model-trigger-format')?.state).toBe('warning');
+    expect(result.specChecks.every((check: { status: string }) => check.status !== 'error')).toBe(true);
+  });
+
   it('counts, scores and checks an external relative skill path from the Sensei checkout', () => {
     const skillPath = 'skills/external-skill';
     const skillDir = join(tempDir, skillPath);

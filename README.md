@@ -459,7 +459,7 @@ reports individual static checks. Do not pad descriptions to hit a minimum lengt
 |-------|-------------|----------|
 | **Low** | Vague description | Purpose or scope unclear |
 | **Medium** | Has trigger keywords | Purpose recognizable, routing ambiguous or noisy |
-| **Medium-High** | Has WHEN: or USE FOR: | "WHEN:" (preferred) or "USE FOR:" with ≤60 words |
+| **Medium-High** | Has WHEN: or USE FOR: | "WHEN:" (preferred) or "USE FOR:" with ≤60 words; negative clauses such as "DO NOT USE FOR:" don't count |
 | **High** | Routing clarity | Medium-High + useful routing guidance (INVOKES/FOR SINGLE OPERATIONS) |
 
 ### Rule-Based Checks
@@ -475,6 +475,7 @@ reports individual static checks. Do not pad descriptions to hit a minimum lengt
 
 3. **Trigger phrases**
    - Contains "WHEN:", "USE FOR:", or "Use this skill when"
+   - Negative clauses ("DO NOT USE FOR:", "DON'T USE FOR:", "NOT FOR:", "DO NOT USE WHEN:") don't satisfy the trigger-format convention
    - Lists specific keywords and phrases
 
 4. **Scope boundaries** (evaluate on the target host)

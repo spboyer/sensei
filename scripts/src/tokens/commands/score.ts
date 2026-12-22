@@ -740,15 +740,19 @@ export function checkOverSpecificity(content: string): AdvisoryCheck {
 /** Max recommended word count for cross-model description density */
 const MAX_DESCRIPTION_WORDS = 60;
 
+/** Negative routing clauses, such as "DO NOT USE FOR:", that must not count as positive triggers. */
+const NEGATIVE_ROUTING_CLAUSE = /\b(?:DO\s+NOT\s+USE\s+(?:FOR|WHEN)|DON['’]?T\s+USE\s+FOR|NOT\s+FOR)\s*:[^.!?;\r\n]*/i;
+const NEGATIVE_ROUTING_CLAUSE_GLOBAL = new RegExp(NEGATIVE_ROUTING_CLAUSE.source, 'gi');
+
 /**
  * Check 16: Cross-Model Description Density
  * Sensei authoring heuristics; actual routing must be evaluated on the host.
  *
  * Sub-checks:
  * - Word count (>60 words = warning)
- * - Anti-trigger contamination ("DO NOT USE FOR:" = warning)
+ * - Negative routing clause ("DO NOT USE FOR:" = ok observation, validate with near-miss cases)
  * - Lead sentence (should start with action verb)
- * - Trigger format (WHEN: preferred over USE FOR:)
+ * - Trigger format (WHEN: preferred over USE FOR:; negative clauses do not count)
  */
 export function checkCrossModelDensity(description: string): AdvisoryCheck[] {
   const checks: AdvisoryCheck[] = [];
@@ -782,8 +786,7 @@ export function checkCrossModelDensity(description: string): AdvisoryCheck[] {
 
   // Anti-trigger contamination check
   const antiTriggerPatterns = [
-    /DO NOT USE FOR:/i,
-    /NOT FOR:/i,
+    NEGATIVE_ROUTING_CLAUSE,
     /don'?t use this skill/i
   ];
   const hasAntiTrigger = antiTriggerPatterns.some(p => p.test(description));
@@ -847,8 +850,9 @@ export function checkCrossModelDensity(description: string): AdvisoryCheck[] {
   }
 
   // Trigger format preference check (WHEN: > USE FOR:)
-  const hasWhen = /\bWHEN:/i.test(description);
-  const hasUseFor = /\bUSE FOR:/i.test(description);
+  const positiveScope = description.replace(NEGATIVE_ROUTING_CLAUSE_GLOBAL, ' ');
+  const hasWhen = /\bWHEN\s*:/i.test(positiveScope);
+  const hasUseFor = /\bUSE\s+FOR\s*:/i.test(positiveScope);
   if (hasWhen) {
     checks.push({
       name: 'cross-model-trigger-format',
