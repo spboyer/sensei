@@ -101,6 +101,29 @@ description: "Analyze meeting notes. DO NOT USE FOR: sending messages."
     ]);
   });
 
+  it('counts and checks LF and CRLF files identically at the token limit', { timeout: REGRESSION_TIMEOUT_MS }, () => {
+    const files = ['lf.md', 'crlf.md'];
+    writeFileSync(join(tempDir, 'lf.md'), 'abc\ndef\n');
+    writeFileSync(join(tempDir, 'crlf.md'), 'abc\r\ndef\r\n');
+    writeFileSync(join(tempDir, 'limits.json'), '{"defaults":{"*.md":2}}');
+    const args = ['--root', tempDir, '--format=json'];
+
+    const count = JSON.parse(runCli(['count', ...args, ...files], process.cwd()));
+    for (const file of files) {
+      expect(count.files[file]).toMatchObject({ tokens: 2, characters: 8 });
+    }
+
+    const check = spawnCli(['check', ...args, '--config', 'limits.json', '--strict', ...files], process.cwd());
+    expect(check.stderr).toBe('');
+    expect(JSON.parse(check.stdout)).toMatchObject({
+      exceededCount: 0,
+      results: expect.arrayContaining(files.map(file => expect.objectContaining({
+        file, tokens: 2, limit: 2, exceeded: false
+      })))
+    });
+    expect(check.status).toBe(0);
+  });
+
   it('keeps optional suggestions out of spec results in CLI JSON and real proof', () => {
     const proofPath = join(tempDir, 'audit.md');
     const result = JSON.parse(runCli(['score', '--root', tempDir, '--format=json', `--emit-proof=${proofPath}`], process.cwd()));
@@ -160,6 +183,72 @@ description: "Analyze meeting notes. DO NOT USE FOR: sending messages."
     expect(result.status).toBe(0);
     expect(result.stderr).toBe('');
   });
+
+  it('reports expected paths discovery never saw in the summary and JSON', () => {
+    mkdirSync(join(tempDir, 'skills'));
+    writeFileSync(join(tempDir, 'skills', 'SKILL.md'), '# another skill');
+    writeFileSync(join(tempDir, 'expected files.txt'),
+      '# inventory\r\n\r\n.\\SKILL.md\r\nskills/../skills\\SKILL.md\r\nskills/SKILL.md\r\nz/SKILL.md\r\na/SKILL.md\r\n');
+    const args = ['check', '--root', tempDir];
+    const table = spawnCli([...args, '--expect', 'expected files.txt'], process.cwd());
+    expect(table.status).toBe(1);
+    expect(table.stdout).toContain('2/2 files within limits \u2014 scan incomplete (0 unreadable) \u2014 expected 4, 2 missing');
+    expect(table.stdout).toMatch(/Missing expected files:\r?\n {3}a\/SKILL\.md\r?\n {3}z\/SKILL\.md/);
+
+    const json = spawnCli([...args, '--expect=expected files.txt', '--format=json', '--strict'], process.cwd());
+    expect(json.status).toBe(1);
+    expect(JSON.parse(json.stdout)).toMatchObject({
+      complete: false, errors: [], totalFiles: 2, discoveredFiles: 2, failedFiles: 0,
+      expectedFiles: 4, missingFiles: ['a/SKILL.md', 'z/SKILL.md']
+    });
+  }, REGRESSION_TIMEOUT_MS);
+
+  it('accepts a covered minimum inventory without dropping extra files or changing default JSON', () => {
+    writeFileSync(join(tempDir, 'extra.md'), '# extra');
+    writeFileSync(join(tempDir, 'expected.txt'), './SKILL.md\n');
+    const args = ['check', '--root', tempDir];
+    const table = spawnCli([...args, '--expect=expected.txt'], process.cwd());
+    expect(table.status).toBe(0);
+    expect(table.stdout).toContain('2/2 files within limits \u2014 expected 1, 0 missing');
+
+    const json = [...args, '--format=json'];
+    expect(JSON.parse(runCli([...json, '--expect=expected.txt'], process.cwd()))).toMatchObject({
+      complete: true, totalFiles: 2, expectedFiles: 1, missingFiles: []
+    });
+    const baseline = JSON.parse(runCli(json, process.cwd()));
+    expect(baseline).not.toHaveProperty('expectedFiles');
+    expect(baseline).not.toHaveProperty('missingFiles');
+  }, REGRESSION_TIMEOUT_MS);
+
+  it.each([
+    'nested/../../outside.md', '/absolute.md', 'C:\\absolute.md', '\\\\server\\share\\file.md'
+  ])('rejects invalid inventory entry %s with its line number', entry => {
+    writeFileSync(join(tempDir, 'expected.txt'), `SKILL.md\n# comment\n${entry}\n`);
+    const result = spawnCli(['check', '--root', tempDir, '--expect=expected.txt', '--format=json'], process.cwd());
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`--expect file "expected.txt" at line 3: ${entry}`);
+    expect(result.stdout).toBe('');
+  }, REGRESSION_TIMEOUT_MS);
+
+  it('distinguishes unusable inventories from missing explicit scan paths', () => {
+    const args = ['check', '--root', tempDir, '--format=json'];
+    const unreadable = spawnCli([...args, '--expect=expected.txt'], process.cwd());
+    expect(unreadable.status).toBe(1);
+    expect(unreadable.stderr).toContain('Cannot read --expect file "expected.txt"');
+    expect(unreadable.stdout).toBe('');
+
+    writeFileSync(join(tempDir, 'expected.txt'), '  \n # comment\n');
+    const empty = spawnCli([...args, '--expect=expected.txt'], process.cwd());
+    expect(empty.status).toBe(1);
+    expect(empty.stderr).toContain('--expect file "expected.txt" must list at least one file');
+    expect(empty.stdout).toBe('');
+
+    writeFileSync(join(tempDir, 'expected.txt'), 'missing.md\n');
+    const explicit = spawnCli([...args, '--expect=expected.txt', 'missing.md'], process.cwd());
+    expect(explicit.status).toBe(1);
+    expect(explicit.stderr).toContain('Path not found: missing.md');
+    expect(explicit.stdout).toBe('');
+  }, REGRESSION_TIMEOUT_MS);
 
   it.each([false, true])('applies defaults-only limits (explicit config: %s)', { timeout: REGRESSION_TIMEOUT_MS }, explicit => {
     const configArgs = explicit ? ['--config', 'limits.json'] : [];

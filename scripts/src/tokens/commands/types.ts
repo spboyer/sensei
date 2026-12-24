@@ -71,6 +71,8 @@ export interface ValidationReport {
   readonly discoveredFiles?: number;
   /** Unique file paths that failed during reads, excluding discovery errors. */
   readonly failedFiles?: number;
+  readonly expectedFiles?: number;
+  readonly missingFiles?: string[];
   readonly exceededCount: number;
   readonly results: ValidationResult[];
   readonly complete: boolean;
@@ -176,9 +178,13 @@ export const DEFAULT_LIMITS: TokenLimitsConfig = {
   }
 };
 
+export function normalizeLineEndings(text: string): string {
+  return text.replace(/\r\n?/g, '\n');
+}
+
 /** Estimates token count (~4 chars/token) */
 export function estimateTokens(text: string): number {
-  return Math.ceil(text.length / CHARS_PER_TOKEN);
+  return Math.ceil(normalizeLineEndings(text).length / CHARS_PER_TOKEN);
 }
 
 /** Checks if file has markdown extension */

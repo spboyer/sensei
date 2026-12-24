@@ -29,3 +29,22 @@ jobs:
           path: .
           profile: portable
           format: json
+
+      - name: Write expected files fixture
+        shell: bash
+        run: printf '%s\n' SKILL.md missing/SKILL.md > 'expected files.txt'
+
+      - name: Check an incomplete expected inventory
+        id: expected-inventory
+        continue-on-error: true
+        uses: ./
+        with:
+          command: check
+          path: SKILL.md
+          expect: expected files.txt
+          strict: 'false'
+
+      - name: Require the incomplete inventory to fail the Action
+        if: steps.expected-inventory.outcome != 'failure'
+        shell: bash
+        run: exit 1

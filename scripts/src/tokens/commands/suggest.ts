@@ -247,6 +247,7 @@ export function suggest(paths: string[], options: SuggestOptions = {}): void {
   const errors: TokenScanError[] = [];
   const filesToProcess = collectMarkdownFiles(rootDir, paths, errors);
   const { results: analyses, failedFiles } = readScannedFiles(
+    rootDir,
     filesToProcess,
     (file, content) => analyzeFile(file, content, rootDir, resolveLimit),
     errors

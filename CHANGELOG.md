@@ -4,6 +4,28 @@
 
 No unreleased changes.
 
+## 1.8.0 - 2026-12-24
+
+### Added
+
+- `check --expect <file>` compares the scan against a checked-in Markdown
+  inventory maintained independently of discovery. Missing expected files fail
+  the check and appear in the table summary and JSON `missingFiles`; JSON also
+  reports the unique `expectedFiles` count. The GitHub Action accepts the same
+  inventory through its optional `expect` input
+  ([#150](https://github.com/spboyer/sensei/issues/150),
+  [#157](https://github.com/spboyer/sensei/pull/157)).
+
+## 1.7.2 - 2026-12-24
+
+### Fixed
+
+- Token counts and the character counts reported by `count` and `compare` now
+  match for LF, CRLF, and CR line endings, so budgets give the same result on
+  Windows and Linux. Windows users may see slightly lower counts
+  ([#149](https://github.com/spboyer/sensei/issues/149),
+  [#154](https://github.com/spboyer/sensei/pull/154)).
+
 ## 1.7.1 - 2026-12-22
 
 ### Fixes

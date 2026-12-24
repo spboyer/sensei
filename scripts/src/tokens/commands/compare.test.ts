@@ -80,6 +80,25 @@ describe('compare command', () => {
     ]);
   });
 
+  it('treats CRLF in the working tree like LF in the committed file', () => {
+    const filePath = join(repoDir, 'doc.md');
+    writeFileSync(filePath, 'abc\ndef\n');
+    git('add', 'doc.md');
+    git('commit', '-qm', 'base');
+    writeFileSync(filePath, 'abc\r\ndef\r\n');
+
+    const report = runCompare('HEAD', 'WORKING');
+
+    expect(report.files).toEqual([
+      expect.objectContaining({
+        file: 'doc.md',
+        before: { tokens: 2, characters: 8, lines: 3 },
+        after: { tokens: 2, characters: 8, lines: 3 },
+        status: 'unchanged'
+      })
+    ]);
+  });
+
   it('handles tree listings whose metadata exceeds the Git buffer limit', { timeout: LARGE_TREE_TIMEOUT_MS }, () => {
     const blob = gitOutput(['hash-object', '-w', '--stdin'], { input: 'content\n' });
     const entries = Array.from({ length: 40_000 }, (_, index) => {
