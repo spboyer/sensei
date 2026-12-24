@@ -331,8 +331,8 @@ a host loaded a skill.
 
 ## Distribution and Release Status
 
-Version **1.7.2** makes token and character counts independent of line endings,
-so budgets give the same result on Windows and Linux. See the
+Version **1.7.2** makes token budgets independent of line endings on Windows and
+Linux. The `count` and `compare` commands also normalize character counts. See the
 [changelog](https://github.com/spboyer/sensei/blob/main/CHANGELOG.md) for the full
 release notes.
 GitHub is the authoritative release channel. Each release includes a compiled

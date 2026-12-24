@@ -8,9 +8,9 @@ No unreleased changes.
 
 ### Fixed
 
-- Token and character counts now match for LF, CRLF, and CR line endings, so
-  budgets give the same result on Windows and Linux. Windows users may see
-  slightly lower counts
+- Token counts and the character counts reported by `count` and `compare` now
+  match for LF, CRLF, and CR line endings, so budgets give the same result on
+  Windows and Linux. Windows users may see slightly lower counts
   ([#149](https://github.com/spboyer/sensei/issues/149),
   [#154](https://github.com/spboyer/sensei/pull/154)).
 
