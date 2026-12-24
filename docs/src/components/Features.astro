@@ -1,0 +1,144 @@
+---
+import { tag } from '../version';
+
+const repo = 'https://github.com/spboyer/sensei';
+const ref = (path: string) => `${repo}/blob/main/${path}`;
+
+const features = [
+  {
+    eyebrow: 'score',
+    title: 'Portable spec, kept honest',
+    body: 'Portable diagnostics stay in specChecks and optional Sensei advice in checks. The standard requires only name and description; length targets and routing labels are advisory.',
+    command: 'sensei score . --profile=copilot',
+    link: { href: ref('references/scoring.md'), text: 'Scoring' },
+  },
+  {
+    eyebrow: 'analyze',
+    title: 'The whole skill, not just frontmatter',
+    body: 'Builds a contained manifest of SKILL.md, references, assets, and scripts. Checks reference depth, symlinks, script readiness, dependency locks, ownership, and changelog evidence.',
+    command: 'sensei analyze skills/my-skill --root .',
+    link: { href: `${repo}#repository-analysis`, text: 'Repository analysis' },
+  },
+  {
+    eyebrow: 'check',
+    title: 'Token budgets you configure',
+    body: 'Validates SKILL.md and references against .token-limits.json. Invalid limits or incomplete scans fail even without --strict; suggest and compare help you trim.',
+    command: 'sensei check --root . --strict',
+    link: { href: ref('references/configuration.md'), text: 'Configuration' },
+  },
+  {
+    eyebrow: 'Ralph loop',
+    title: 'Improve one skill at a time',
+    body: 'Read, score, improve, verify, check tokens, and analyze until the intended gates and tests pass. Clarify positive scope and test close near-miss prompts.',
+    command: 'Run sensei on my-skill-name',
+    link: { href: ref('references/loop.md'), text: 'The Ralph loop' },
+  },
+  {
+    eyebrow: 'eval',
+    title: 'Observed behavior against a baseline',
+    body: 'Opt-in evaluation compares positive, near-miss, sibling-collision, and held-out cases with a without-skill or prior-version baseline. Improvement claims require an explicit lift threshold.',
+    command: 'npm run --silent tokens -- eval manifest.json --root=/path/to/project --format=json',
+    link: { href: ref('references/evaluation.md'), text: 'Behavioral evaluation' },
+  },
+  {
+    eyebrow: 'integrate',
+    title: 'CI and library entry points',
+    body: `Pin spboyer/sensei@${tag} as a GitHub Action, or import /score, /analyze, /parse, and /checks into your own tooling. --emit-proof writes a static audit artifact.`,
+    command: "import { scoreSkillContent } from '@spboyer/sensei/score';",
+    link: { href: `${repo}#external-integration-modes`, text: 'Integration modes' },
+  },
+];
+
+const profiles = [
+  ['Portable specification', 'Frontmatter compliance against commit-pinned upstream fixtures'],
+  ['Host compatibility', 'Portable or Copilot host fields, never mislabeled as portable'],
+  ['Information architecture', 'Resource pointers, progressive disclosure, and workflow criteria'],
+  ['Behavioral evidence', 'Observed activation, routing metrics, task assertions, and baseline lift'],
+  ['Safety and supply chain', 'Path containment, scripts, dependency locks, permissions, and limits'],
+  ['Lifecycle health', 'Ownership, changelog, eval coverage, mirrors, versions, and releases'],
+];
+---
+
+<section id="features" class="reading-band features" aria-labelledby="features-title">
+  <div class="container">
+    <div class="split">
+      <div class="intro">
+        <p class="eyebrow">What Sensei does</p>
+        <h2 id="features-title" class="section-title">Valid frontmatter is only <em>the beginning</em>.</h2>
+        <p class="muted">
+          Skills can pass the spec and still fail in practice: vague scope,
+          broken references, hidden risk, unproven behavior. Sensei gathers
+          evidence for each, separately.
+        </p>
+        <a class="button button-outline" href={`${repo}#readme`}>Read the docs <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="feature-list">
+        {features.map((f, i) => (
+          <article class="feature-row">
+            <span class="row-number" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+            <div>
+              <p class="eyebrow">{f.eyebrow}</p>
+              <h3>{f.title}</h3>
+              <p class="muted">{f.body}</p>
+              <code class="feature-command">{f.command}</code>
+              <a class="text-link" href={f.link.href}>{f.link.text} <span aria-hidden="true">↗</span></a>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+
+    <div class="profiles">
+      <div class="profiles-heading">
+        <p class="eyebrow">Evidence profiles</p>
+        <h3 class="profiles-title">Six profiles. No misleading composite grade.</h3>
+        <p class="muted">
+          Every finding reports <code>pass</code>, <code>fail</code>, <code>warning</code>,{' '}
+          <code>unknown</code>, or <code>not-applicable</code>, plus its basis, evidence level,
+          remediation, and limitations.
+        </p>
+      </div>
+      <ul class="profile-grid">
+        {profiles.map(([name, description]) => (
+          <li>
+            <h4>{name}</h4>
+            <p class="muted">{description}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+  .features { padding-block: 96px; border-top: 1px solid var(--read-line); }
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 6rem; }
+  .intro { align-self: start; position: sticky; top: 2rem; }
+  .intro > p.muted { font-size: .98rem; line-height: 1.8; max-width: 26rem; margin: 0 0 2rem; }
+  .feature-row { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); gap: 1.25rem; padding-block: 1.8rem; border-top: 1px solid var(--read-line); }
+  .feature-row:first-child { padding-top: 0; border-top: 0; }
+  .row-number { font: .8rem var(--mono); color: var(--read-accent); padding-top: .15rem; }
+  .feature-row .eyebrow { margin-bottom: .5rem; }
+  .feature-row h3 { font-size: 1.3rem; font-weight: 600; letter-spacing: -.03em; margin: 0 0 .6rem; }
+  .feature-row p.muted { font-size: .92rem; line-height: 1.75; margin: 0 0 1rem; }
+  .feature-command { display: block; margin-bottom: 1rem; padding: .7rem .9rem; background: var(--read-raised); border: 1px solid var(--read-line); font: .78rem/1.6 var(--mono); overflow-wrap: anywhere; }
+  .profiles { margin-top: 5rem; padding-top: 3rem; border-top: 1px solid var(--read-line); }
+  .profiles-heading { max-width: 40rem; margin-bottom: 2rem; }
+  .profiles-title { font-size: 1.8rem; font-weight: 600; letter-spacing: -.04em; margin: 0 0 1rem; }
+  .profiles-heading p.muted { font-size: .95rem; line-height: 1.75; margin: 0; }
+  .profiles-heading code { font-family: var(--mono); font-size: .88em; color: var(--read-text); }
+  .profile-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--read-line); border: 1px solid var(--read-line); }
+  .profile-grid li { background: var(--read-bg); padding: 1.5rem; }
+  .profile-grid h4 { font-size: 1.02rem; font-weight: 600; margin: 0 0 .5rem; }
+  .profile-grid p { font-size: .88rem; line-height: 1.7; margin: 0; }
+
+  @media (max-width: 960px) {
+    .split { grid-template-columns: minmax(0, 1fr); gap: 3rem; }
+    .intro { position: static; }
+    .profile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 640px) {
+    .features { padding-block: 60px; }
+    .profile-grid { grid-template-columns: 1fr; }
+  }
+</style>

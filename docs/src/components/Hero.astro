@@ -1,119 +1,99 @@
 ---
-const copyIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="0" ry="0"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
-const installGroups = [
-  {
-    id: 'plugin',
-    intro: 'Install in Copilot CLI from the repository-hosted plugin marketplace:',
-    blocks: [
-      {
-        id: 'copilot',
-        label: 'Copilot CLI',
-        copyLabel: 'Copy Copilot CLI plugin install commands',
-        text: [
-          'copilot plugin marketplace add spboyer/sensei',
-          'copilot plugin install sensei@sensei',
-        ].join('\n'),
-      },
-    ],
-  },
-  {
-    id: 'git',
-    intro: 'Fallback: install the skill with Git (personal skills, all projects):',
-    blocks: [
-      {
-        id: 'bash',
-        label: 'Bash',
-        copyLabel: 'Copy Git fallback Bash install commands',
-        text: [
-          'mkdir -p "$HOME/.copilot/skills"',
-          'git clone https://github.com/spboyer/sensei.git "$HOME/.copilot/skills/sensei"',
-        ].join('\n'),
-      },
-      {
-        id: 'powershell',
-        label: 'PowerShell',
-        copyLabel: 'Copy Git fallback PowerShell install commands',
-        text: [
-          String.raw`New-Item -ItemType Directory -Force "$HOME\.copilot\skills" | Out-Null`,
-          String.raw`git clone https://github.com/spboyer/sensei.git "$HOME\.copilot\skills\sensei"`,
-        ].join('\n'),
-      },
-    ],
-  },
+import { tag } from '../version';
+
+const repo = 'https://github.com/spboyer/sensei';
+const profiles = [
+  { name: 'Portable spec', state: 'pass' },
+  { name: 'Host compatibility', state: 'pass' },
+  { name: 'Information architecture', state: 'warning' },
+  { name: 'Safety & supply chain', state: 'pass' },
+  { name: 'Lifecycle health', state: 'warning' },
+  { name: 'Behavioral evidence', state: 'unknown' },
 ];
 ---
 
-<section class="py-32 md:py-40 px-6">
-  <div class="max-w-4xl mx-auto">
-    <p class="text-orange-accent text-2xl mb-6">🥋</p>
-    <h1 class="text-6xl md:text-7xl font-bold tracking-tight text-light-gray leading-none">
-      Sensei
-    </h1>
-    <p class="mt-8 text-2xl md:text-3xl font-medium text-light-gray leading-snug max-w-2xl">
-      Validate the whole skill.<br />Prove what improves.
-    </p>
-    <p class="mt-6 text-lg text-mid-gray max-w-xl leading-relaxed">
-      Separate portable compliance from host behavior, analyze every resource,
-      and compare observed results against a baseline.
-    </p>
-    <div class="mt-12">
-      {installGroups.map((g, i) => (
-        <div class={i > 0 ? 'mt-8' : undefined}>
-          <p class="text-sm text-mid-gray">{g.intro}</p>
-          <div class="mt-4 space-y-3">
-            {g.blocks.map((c) => (
-              <div role="group" aria-labelledby={`hero-${c.id}-label`}>
-                <p id={`hero-${c.id}-label`} class="mb-1 text-xs uppercase tracking-wide text-mid-gray">{c.label}</p>
-                <div class="flex w-fit max-w-full items-stretch bg-dark-gray border border-mid-gray/20 font-mono text-sm">
-                  <pre class="min-w-0 overflow-x-auto px-5 py-3 text-light-gray" tabindex="0"><code id={`hero-${c.id}-cmd`} class="select-all">{c.text}</code></pre>
-                  <button
-                    type="button"
-                    data-hero-copy={`hero-${c.id}-cmd`}
-                    class="shrink-0 px-4 border-l border-mid-gray/20 text-mid-gray hover:text-orange-accent transition-colors cursor-pointer"
-                    aria-label={c.copyLabel}
-                  >
-                    <Fragment set:html={copyIcon} />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
-      <p class="mt-4 text-sm text-mid-gray max-w-xl leading-relaxed">
-        Both install the skill only; the <code class="text-light-gray">sensei</code> CLI is a separate
-        GitHub Release install. The CLI install, project install, pinned release, and the npx alternative are in
-        <a class="text-orange-accent" href="#quick-start">Quick Start</a>.
+<section class="dark-band" aria-labelledby="hero-title">
+  <div class="container hero">
+    <div>
+      <p class="eyebrow hero-eyebrow"><span class="status-dot" aria-hidden="true"></span>Evidence engine for Agent Skills · {tag}</p>
+      <h1 id="hero-title" class="display">Validate the whole skill. <em>Prove</em> what improves.</h1>
+      <p class="lede muted">
+        Sensei checks portable frontmatter and host compatibility, maps linked
+        resources, and optionally compares observed behavior against a baseline.
+        Missing evidence stays <code>unknown</code>; it never becomes a pass.
       </p>
-      <p class="sr-only" role="status" id="hero-copy-status"></p>
+      <div class="actions hero-actions">
+        <a class="button button-primary" href="#get-started">Get started <span aria-hidden="true">→</span></a>
+        <a class="button button-outline" href={repo}>Star on GitHub <span aria-hidden="true">★</span></a>
+        <a class="text-link" href={`${repo}#readme`}>Read the docs <span aria-hidden="true">↗</span></a>
+        <a class="text-link" href="#try-on-your-skill">Try on your skill <span aria-hidden="true">↓</span></a>
+      </div>
+      <p class="hero-note">Open source · MIT · Copilot CLI plugin · GitHub Releases · GitHub Action</p>
+    </div>
+
+    <figure class="hero-visual" aria-labelledby="hero-visual-caption">
+      <div class="panel">
+        <div class="panel-label">
+          <span>evidence profiles · skills/my-skill</span>
+          <span class="illustrative">Illustrative</span>
+        </div>
+        <ul class="profile-list">
+          {profiles.map((p) => (
+            <li>
+              <span>{p.name}</span>
+              <span class:list={['state', `state-${p.state}`]}>{p.state}</span>
+            </li>
+          ))}
+        </ul>
+        <p class="panel-footnote">Six profiles, no composite grade. Each finding states its basis and evidence level.</p>
+      </div>
+      <figcaption id="hero-visual-caption" class="visual-caption">
+        Illustrative evidence summary, not a real run.
+      </figcaption>
+    </figure>
+  </div>
+
+  <div class="fact-strip">
+    <div class="container facts">
+      <p><span class="fact-label">Portable first</span><strong>Spec checks stay separate from Sensei advice</strong></p>
+      <p><span class="fact-label">Whole skill</span><strong>References, scripts, locks, and trust boundaries</strong></p>
+      <p><span class="fact-label">Honest evidence</span><strong>Improvement claims need a measured baseline lift</strong></p>
     </div>
   </div>
 </section>
 
-<script>
-  const copyIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="0" ry="0"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
-  const checkIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
-  const status = document.getElementById('hero-copy-status');
+<style>
+  .hero { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 4rem; align-items: center; padding-block: 88px 72px; }
+  .hero-eyebrow { display: flex; gap: .6rem; align-items: center; }
+  .status-dot { width: 6px; height: 6px; background: var(--ember); flex-shrink: 0; }
+  .lede code { font-family: var(--mono); font-size: .9em; color: var(--paper); }
+  .hero-actions { margin-top: 2rem; }
+  .hero-note { margin: 2rem 0 0; color: var(--ink-muted); font: .72rem/1.8 var(--mono); }
+  .hero-visual { margin: 0; min-width: 0; }
+  .illustrative { color: var(--ink); background: var(--paper); padding: .1rem .45rem; letter-spacing: .12em; text-transform: uppercase; }
+  .profile-list { list-style: none; margin: 0; padding: .4rem 0; }
+  .profile-list li { display: flex; justify-content: space-between; gap: 1rem; padding: .75rem 1rem; font-size: .92rem; }
+  .profile-list li + li { border-top: 1px solid var(--ink-line); }
+  .state { font: .72rem/1.6 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+  .state-pass { color: var(--ember); }
+  .state-warning { color: #ffd08a; }
+  .state-unknown { color: var(--ink-muted); }
+  .panel-footnote { margin: 0; padding: .9rem 1rem; border-top: 1px solid var(--ink-line); font-size: .8rem; line-height: 1.7; color: var(--ink-muted); }
+  .visual-caption { margin-top: .75rem; font: .7rem/1.6 var(--mono); color: var(--ink-muted); }
+  .fact-strip { border-top: 1px solid var(--ink-line); }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .facts p { margin: 0; padding: 1.6rem 2rem; border-right: 1px solid var(--ink-line); }
+  .facts p:first-child { padding-left: 0; }
+  .facts p:last-child { border-right: 0; }
+  .fact-label { display: block; color: var(--ember); font: .68rem var(--mono); letter-spacing: .1em; text-transform: uppercase; margin-bottom: .5rem; }
+  .facts strong { font-size: .95rem; font-weight: 500; }
 
-  document.querySelectorAll<HTMLButtonElement>('[data-hero-copy]').forEach((btn) => {
-    const cmd = document.getElementById(btn.dataset.heroCopy ?? '');
-    if (!cmd) return;
-    btn.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(cmd.textContent?.trim() ?? '');
-        btn.innerHTML = checkIcon;
-        if (status) status.textContent = 'Copied to clipboard';
-        setTimeout(() => {
-          btn.innerHTML = copyIcon;
-          if (status) status.textContent = '';
-        }, 2000);
-      } catch {
-        // Fallback: select text
-        const range = document.createRange();
-        range.selectNodeContents(cmd);
-        window.getSelection()?.removeAllRanges();
-        window.getSelection()?.addRange(range);
-      }
-    });
-  });
-</script>
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: minmax(0, 1fr); gap: 3rem; padding-block: 56px 48px; }
+  }
+  @media (max-width: 760px) {
+    .facts { grid-template-columns: 1fr; }
+    .facts p, .facts p:first-child { padding: 1.1rem 0; border-right: 0; border-bottom: 1px solid var(--ink-line); }
+    .facts p:last-child { border-bottom: 0; }
+  }
+</style>

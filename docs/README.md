@@ -3,8 +3,7 @@
 Marketing and documentation site for [Sensei](https://spboyer.github.io/sensei/).
 
 Built with Astro 7.x and Tailwind CSS v4 on Node.js 22.23.4 or newer.
-Single-page static output with small client-side clipboard handlers; no client
-framework.
+Static output with small client-side theme and clipboard handlers; no client framework.
 
 ## Project Structure
 
@@ -15,21 +14,25 @@ docs/
 ├── public/                    # Static assets
 ├── src/
 │   ├── components/
-│   │   ├── Hero.astro         # Tagline, install command, copy-to-clipboard
-│   │   ├── Problem.astro      # "Why skills fail" pain point
+│   │   ├── Header.astro       # Navigation and theme toggle
+│   │   ├── Hero.astro         # Introduction and illustrative evidence
+│   │   ├── GetStarted.astro   # Skill and engine installs, runnable examples
+│   │   ├── Features.astro     # Capabilities and evidence profiles
 │   │   ├── HowItWorks.astro   # Six-step Ralph loop
 │   │   ├── BeforeAfter.astro  # Vague-to-specific YAML transformation
 │   │   ├── ScoringLevels.astro # Advisory rubric, distinct from spec checks
-│   │   ├── EvidenceProfiles.astro # Six independent evidence profiles
-│   │   ├── Evaluation.astro   # Optional trusted-adapter evaluation
-│   │   ├── QuickStart.astro   # Install + run commands, copy-to-clipboard
+│   │   ├── Closing.astro      # Try Sensei and documentation links
 │   │   └── Footer.astro       # Links, copyright
 │   ├── layouts/
 │   │   └── BaseLayout.astro   # <head>, OG/Twitter meta tags, global styles
 │   ├── pages/
-│   │   └── index.astro        # Single landing page composing all components
-│   └── styles/
-│       └── global.css         # Tailwind v4 @theme directives (palette, typography)
+│   │   ├── index.astro        # Landing page
+│   │   ├── contributing.astro # Contributor verification guide
+│   │   └── releases.astro     # Release notes and downloads
+│   ├── styles/
+│   │   ├── global.css         # Tailwind aliases and shared styles
+│   │   └── tokens.css         # Ink & Ember palette
+│   └── version.ts             # Release tag and asset names from the root package.json
 └── tsconfig.json
 ```
 
@@ -56,17 +59,15 @@ GitHub Actions auto-deploys on push to `main` when `docs/**` changes.
 
 ## Design System
 
-Danish minimalist. Black ground, restrained palette, generous whitespace.
+Ink & Ember keeps the header, hero, and closing bands dark in both themes. The
+reading sections follow the system preference until the reader selects a theme.
 
 ### Palette
 
-| Token              | Value     | Usage                        |
-| :----------------- | :-------- | :--------------------------- |
-| `--color-black`    | `#0a0a0a` | Page background              |
-| `--color-dark-gray`| `#1a1a1a` | Card / section backgrounds   |
-| `--color-mid-gray` | `#6b7280` | Secondary text, dividers     |
-| `--color-light-gray`| `#f5f5f5`| Primary text                 |
-| `--color-orange-accent` | `#f97316` | CTAs, highlights, keys   |
+Use the `--ink`, `--paper`, and `--ember` tokens for fixed dark bands and the
+`--read-*` tokens for theme-aware text and surfaces. The existing Tailwind
+color names alias the reading tokens. Keep normal text at 4.5:1 or higher;
+use solid text colors rather than alpha variants on the reading surfaces.
 
 ### Typography
 

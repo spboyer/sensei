@@ -1,33 +1,28 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Hero from '../components/Hero.astro';
-import Problem from '../components/Problem.astro';
+import GetStarted from '../components/GetStarted.astro';
+import Features from '../components/Features.astro';
 import HowItWorks from '../components/HowItWorks.astro';
 import BeforeAfter from '../components/BeforeAfter.astro';
 import ScoringLevels from '../components/ScoringLevels.astro';
-import EvidenceProfiles from '../components/EvidenceProfiles.astro';
-import QuickStart from '../components/QuickStart.astro';
-import Evaluation from '../components/Evaluation.astro';
+import Closing from '../components/Closing.astro';
 import Footer from '../components/Footer.astro';
 ---
 
 <BaseLayout title="Sensei — Skill Quality Evidence">
-  <main>
+  <main id="main">
     <Hero />
-    <hr class="border-mid-gray/10 max-w-5xl mx-auto" />
-    <Problem />
-    <hr class="border-mid-gray/10 max-w-5xl mx-auto" />
-    <HowItWorks />
-    <hr class="border-mid-gray/10 max-w-5xl mx-auto" />
-    <EvidenceProfiles />
-    <hr class="border-mid-gray/10 max-w-5xl mx-auto" />
-    <BeforeAfter />
-    <hr class="border-mid-gray/10 max-w-5xl mx-auto" />
-    <ScoringLevels />
-    <hr class="border-mid-gray/10 max-w-5xl mx-auto" />
-    <Evaluation />
-    <hr class="border-mid-gray/10 max-w-5xl mx-auto" />
-    <QuickStart />
+    <GetStarted />
+    <Features />
+    <div class="reading-band border-t border-mid-gray/20">
+      <HowItWorks />
+      <hr class="border-mid-gray/20 max-w-5xl mx-auto" />
+      <BeforeAfter />
+      <hr class="border-mid-gray/20 max-w-5xl mx-auto" />
+      <ScoringLevels />
+    </div>
+    <Closing />
   </main>
   <Footer />
 </BaseLayout>
