@@ -222,6 +222,12 @@ their table/text output identifies the unreadable count, and JSON adds
 `complete`, `discoveredFiles`, `failedFiles`, and `errors` fields while retaining
 any results from readable files.
 
+Use `sensei check --expect expected-files.txt` to assert that a scan covers a
+checked-in inventory independent of discovery. The UTF-8 list is resolved from
+`--root` and contains one root-relative file path per line. Missing entries
+make the scan incomplete even without `--strict`; extra discovered files are
+still checked. JSON adds `expectedFiles` (the unique count) and `missingFiles`.
+
 #### GitHub Action
 
 ```yaml
@@ -235,6 +241,9 @@ steps:
       config: .token-limits.json
       strict: 'true'
 ```
+
+With an Action ref that supports `--expect`, set the optional `expect` input
+to your inventory path (for example, `expect: expected-files.txt`).
 
 #### Library API
 

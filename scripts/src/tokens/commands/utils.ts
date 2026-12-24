@@ -3,7 +3,7 @@
  */
 
 import { readFileSync, readdirSync, lstatSync, statSync, Dirent, type Stats } from 'node:fs';
-import { isAbsolute, join, resolve } from 'node:path';
+import { isAbsolute, join, relative, resolve } from 'node:path';
 import { assertRealPathWithinRoot, resolveLexicalPathFromRoot } from '../../paths.js';
 import type { TokenLimitsConfig, TokenScanError } from './types.js';
 import {
@@ -228,10 +228,11 @@ export function collectMarkdownFiles(rootDir: string, paths: readonly string[], 
  * Reads each file, splitting readable results from read failures.
  */
 export function readScannedFiles<T>(
+  rootDir: string,
   files: readonly string[],
   measure: (filePath: string, content: string) => T,
   errors: TokenScanError[]
-): { results: T[]; failedFiles: number } {
+): { results: T[]; failedFiles: number; failedPaths: string[] } {
   const results: T[] = [];
   const failedPaths = new Set<string>();
   for (const file of files) {
@@ -245,7 +246,11 @@ export function readScannedFiles<T>(
     }
     results.push(measure(file, content));
   }
-  return { results, failedFiles: failedPaths.size };
+  return {
+    results,
+    failedFiles: failedPaths.size,
+    failedPaths: [...failedPaths].map(file => normalizePath(relative(rootDir, file)))
+  };
 }
 
 export function reportScanErrors(errors: readonly TokenScanError[]): void {

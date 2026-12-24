@@ -71,6 +71,8 @@ export interface ValidationReport {
   readonly discoveredFiles?: number;
   /** Unique file paths that failed during reads, excluding discovery errors. */
   readonly failedFiles?: number;
+  readonly expectedFiles?: number;
+  readonly missingFiles?: string[];
   readonly exceededCount: number;
   readonly results: ValidationResult[];
   readonly complete: boolean;

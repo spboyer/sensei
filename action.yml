@@ -18,6 +18,10 @@ inputs:
     description: Optional token limits JSON file.
     required: false
     default: ''
+  expect:
+    description: Optional file listing expected markdown paths relative to root (check only).
+    required: false
+    default: ''
   strict:
     description: Fail check when any file exceeds its limit.
     required: false
@@ -57,6 +61,7 @@ runs:
         SENSEI_PATH: ${{ inputs.path }}
         SENSEI_ROOT: ${{ inputs.root }}
         SENSEI_CONFIG: ${{ inputs.config }}
+        SENSEI_EXPECT: ${{ inputs.expect }}
         SENSEI_STRICT: ${{ inputs.strict }}
         SENSEI_FORMAT: ${{ inputs.format }}
         SENSEI_PROFILE: ${{ inputs.profile }}
@@ -89,6 +94,10 @@ runs:
 
         if [[ "$SENSEI_COMMAND" == "check" && "$SENSEI_STRICT" == "true" ]]; then
           args+=("--strict")
+        fi
+
+        if [[ "$SENSEI_COMMAND" == "check" && -n "$SENSEI_EXPECT" ]]; then
+          args+=("--expect=$SENSEI_EXPECT")
         fi
 
         if [[ "$SENSEI_COMMAND" == "score" && -n "$SENSEI_EMIT_PROOF" ]]; then
