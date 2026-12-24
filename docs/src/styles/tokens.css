@@ -1,0 +1,34 @@
+/* Sensei palette: Ink & Ember. Every text/background pair meets WCAG AA. */
+:root {
+  /* Always-dark bands (header, hero, workflow, closing) in both themes */
+  --ink: #15110e;
+  --ink-raised: #201a16;
+  --ink-line: #3a312a;
+  --ink-muted: #b8ada2;
+  --paper: #f6f1e8;
+  --ember: #ff7a3d;
+  --ember-hover: #ff9a6b;
+
+  /* Reading bands follow the active theme (dark default) */
+  --read-bg: #1c1714;
+  --read-raised: #27201b;
+  --read-text: #f6f1e8;
+  --read-muted: #bcb1a6;
+  --read-line: #3d342c;
+  --read-accent: #ff8a55;
+
+  --serif: Georgia, 'Times New Roman', serif;
+  --mono: 'Cascadia Code', 'SFMono-Regular', Consolas, monospace;
+
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --read-bg: #f6f1e8;
+  --read-raised: #ede5d7;
+  --read-text: #15110e;
+  --read-muted: #5c5148;
+  --read-line: #d8cdbd;
+  --read-accent: #a33d0b;
+}

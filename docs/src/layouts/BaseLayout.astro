@@ -1,4 +1,6 @@
 ---
+import Header from '../components/Header.astro';
+
 interface Props {
   title?: string;
   description?: string;
@@ -34,9 +36,22 @@ const ogImage = 'https://spboyer.github.io/sensei/og-image.png';
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <meta name="color-scheme" content="dark light" />
+    <script is:inline>
+      (() => {
+        let theme = null;
+        try { theme = localStorage.getItem('sensei-theme'); } catch {}
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
     <title>{title}</title>
   </head>
   <body class="bg-black text-light-gray font-sans antialiased">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <Header />
     <slot />
   </body>
 </html>

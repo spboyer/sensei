@@ -1,0 +1,282 @@
+---
+const repo = 'https://github.com/spboyer/sensei';
+const lines = (...parts: string[]) => parts.join('\n');
+
+const steps = [
+  {
+    id: 'skill',
+    number: '01',
+    title: 'Install the skill',
+    body: 'This repository hosts its own Copilot CLI plugin marketplace. Add it once, then install the plugin. It needs neither Node.js nor npm.',
+    blocks: [
+      {
+        id: 'plugin',
+        label: 'Copilot CLI',
+        text: lines('copilot plugin marketplace add spboyer/sensei', 'copilot plugin install sensei@sensei'),
+      },
+    ],
+  },
+  {
+    id: 'engine',
+    number: '02',
+    title: 'Get the engine from GitHub Releases',
+    body: 'The plugin carries the skill only. Real score, analyze, and check runs need the compiled sensei CLI from a GitHub Release and Node.js 22.12.0+ in 22.x, 24.x, or 26.0.0+. Download the package and its checksums, verify, then install the local file.',
+    link: { href: `${repo}/releases/latest`, text: 'Latest release on GitHub' },
+    blocks: [
+      {
+        id: 'bash',
+        label: 'Bash',
+        text: lines(
+          'base=https://github.com/spboyer/sensei/releases/download/v1.7.1',
+          'curl -fsSLO "$base/spboyer-sensei-1.7.1.tgz"',
+          'curl -fsSLO "$base/RELEASE-SHA256SUMS"',
+          "grep ' spboyer-sensei-1\\.7\\.1\\.tgz$' RELEASE-SHA256SUMS | sha256sum --check &&",
+          '  npm install --global ./spboyer-sensei-1.7.1.tgz',
+        ),
+      },
+      {
+        id: 'powershell',
+        label: 'PowerShell',
+        text: lines(
+          "$base = 'https://github.com/spboyer/sensei/releases/download/v1.7.1'",
+          'Invoke-WebRequest "$base/spboyer-sensei-1.7.1.tgz" -OutFile spboyer-sensei-1.7.1.tgz',
+          'Invoke-WebRequest "$base/RELEASE-SHA256SUMS" -OutFile RELEASE-SHA256SUMS',
+          String.raw`$expected = ((Select-String -Path RELEASE-SHA256SUMS -Pattern 'spboyer-sensei-1\.7\.1\.tgz$').Line -split '\s+')[0]`,
+          String.raw`if ((Get-FileHash spboyer-sensei-1.7.1.tgz -Algorithm SHA256).Hash -eq $expected) { npm install --global .\spboyer-sensei-1.7.1.tgz } else { Write-Error 'Checksum mismatch; not installing.' }`,
+        ),
+      },
+    ],
+    note: 'npm only installs the downloaded tarball here; this is not an npm registry install of Sensei. For another release, change the tag and version.',
+  },
+  {
+    id: 'run',
+    number: '03',
+    title: 'Try it on your skill',
+    body: 'Ask Copilot CLI to run the Ralph loop on one skill, or call the engine directly from your project.',
+    blocks: [
+      { id: 'copilot', label: 'In Copilot CLI', text: 'Run sensei on my-skill-name' },
+      {
+        id: 'cli',
+        label: 'From your project',
+        text: lines('sensei score .', 'sensei analyze skills/my-skill --root .', 'sensei check --root . --strict'),
+      },
+    ],
+  },
+];
+
+const fallbacks = [
+  {
+    id: 'git',
+    title: 'Fallback: install the skill with Git',
+    note: 'Needs only Git. Copilot discovers the skill because the clone directory is sensei inside a skills folder. git clone refuses a non-empty destination, so an existing install is never overwritten. A personal or project copy shadows the plugin, so keep only one.',
+    blocks: [
+      {
+        id: 'personal-bash',
+        label: 'Personal skills, Bash',
+        text: lines('mkdir -p "$HOME/.copilot/skills"', 'git clone https://github.com/spboyer/sensei.git "$HOME/.copilot/skills/sensei"'),
+      },
+      {
+        id: 'personal-powershell',
+        label: 'Personal skills, PowerShell',
+        text: lines(
+          String.raw`New-Item -ItemType Directory -Force "$HOME\.copilot\skills" | Out-Null`,
+          String.raw`git clone https://github.com/spboyer/sensei.git "$HOME\.copilot\skills\sensei"`,
+        ),
+      },
+      {
+        id: 'project-bash',
+        label: "Project skills (from your project's root), Bash",
+        text: lines('mkdir -p .github/skills', 'git clone https://github.com/spboyer/sensei.git .github/skills/sensei'),
+      },
+      {
+        id: 'project-powershell',
+        label: "Project skills (from your project's root), PowerShell",
+        text: lines(
+          String.raw`New-Item -ItemType Directory -Force ".github\skills" | Out-Null`,
+          String.raw`git clone https://github.com/spboyer/sensei.git ".github\skills\sensei"`,
+        ),
+      },
+    ],
+  },
+  {
+    id: 'pinned',
+    title: 'Pinned release v1.7.1',
+    note: 'Clones the v1.7.1 tag with --depth 1 for a reproducible install. For tags that predate the plugin, such as v1.6.4, use this form with that tag.',
+    blocks: [
+      {
+        id: 'bash',
+        label: 'Personal skills, Bash',
+        text: lines(
+          'mkdir -p "$HOME/.copilot/skills"',
+          'git clone --branch v1.7.1 --depth 1 https://github.com/spboyer/sensei.git "$HOME/.copilot/skills/sensei"',
+        ),
+      },
+      {
+        id: 'powershell',
+        label: 'Personal skills, PowerShell',
+        text: lines(
+          String.raw`New-Item -ItemType Directory -Force "$HOME\.copilot\skills" | Out-Null`,
+          String.raw`git clone --branch v1.7.1 --depth 1 https://github.com/spboyer/sensei.git "$HOME\.copilot\skills\sensei"`,
+        ),
+      },
+    ],
+  },
+  {
+    id: 'action',
+    title: 'GitHub Action',
+    note: 'The pinned Action ref runs its checked-out source, not npm.',
+    blocks: [
+      {
+        id: 'yaml',
+        label: 'Workflow step',
+        text: lines(
+          '- uses: spboyer/sensei@v1.7.1',
+          '  with:',
+          '    command: check',
+          '    root: .',
+          '    path: .',
+          '    config: .token-limits.json',
+          "    strict: 'true'",
+        ),
+      },
+    ],
+  },
+  {
+    id: 'npx',
+    title: 'Optional: npx skills add',
+    note: 'This npm-hosted installer fetches the skill content from GitHub. It is separate from the @spboyer/sensei npm CLI, which may lag GitHub releases.',
+    blocks: [{ id: 'cmd', label: 'npx', text: 'npx skills add spboyer/sensei' }],
+  },
+  {
+    id: 'source',
+    title: 'Source CLI',
+    note: "Needs Node.js 22.12.0+ in 22.x, 24.x, or 26.0.0+. Dependencies come from npm, but nothing from Sensei's own npm package is used.",
+    blocks: [
+      {
+        id: 'cmd',
+        label: 'Bash or PowerShell',
+        text: lines('git clone https://github.com/spboyer/sensei.git', 'cd sensei', 'npm ci --prefix scripts', 'npm run build', 'node scripts/dist/tokens/cli.js score .'),
+      },
+    ],
+  },
+];
+---
+
+<section id="get-started" class="reading-band get-started" aria-labelledby="get-started-title">
+  <span id="quick-start" aria-hidden="true"></span>
+  <div class="container">
+    <div class="gs-heading">
+      <div>
+        <p class="eyebrow">Get started</p>
+        <h2 id="get-started-title" class="section-title">Three steps to <em>evidence</em>.</h2>
+      </div>
+      <p class="muted">
+        GitHub is the authoritative release channel. Install the skill from the
+        plugin marketplace, the engine from GitHub Releases, then point it at a skill.
+      </p>
+    </div>
+
+    <ol class="gs-steps">
+      {steps.map((step) => (
+        <li class="gs-step">
+          <span class="gs-number" aria-hidden="true">{step.number}</span>
+          <div class="gs-body">
+            <h3>{step.title}</h3>
+            <p class="muted">{step.body}</p>
+            {step.link && (
+              <p><a class="text-link" href={step.link.href}>{step.link.text} <span aria-hidden="true">↗</span></a></p>
+            )}
+            {step.blocks.map((b) => (
+              <div class="panel gs-panel" role="group" aria-labelledby={`gs-${step.id}-${b.id}-label`}>
+                <div class="panel-label">
+                  <span id={`gs-${step.id}-${b.id}-label`}>{b.label}</span>
+                  <button type="button" class="copy-button" data-copy={`gs-${step.id}-${b.id}-cmd`} aria-label={`Copy ${step.title}: ${b.label}`}>Copy</button>
+                </div>
+                <pre tabindex="0"><code id={`gs-${step.id}-${b.id}-cmd`}>{b.text}</code></pre>
+              </div>
+            ))}
+            {step.note && <p class="gs-note muted">{step.note}</p>}
+          </div>
+        </li>
+      ))}
+    </ol>
+
+    <div class="gs-fallbacks">
+      <h3>Other ways to install</h3>
+      {fallbacks.map((f) => (
+        <details>
+          <summary>{f.title}</summary>
+          <p class="muted">{f.note}</p>
+          {f.blocks.map((b) => (
+            <div class="panel gs-panel" role="group" aria-labelledby={`fb-${f.id}-${b.id}-label`}>
+              <div class="panel-label">
+                <span id={`fb-${f.id}-${b.id}-label`}>{b.label}</span>
+                <button type="button" class="copy-button" data-copy={`fb-${f.id}-${b.id}-cmd`} aria-label={`Copy ${f.title}: ${b.label}`}>Copy</button>
+              </div>
+              <pre tabindex="0"><code id={`fb-${f.id}-${b.id}-cmd`}>{b.text}</code></pre>
+            </div>
+          ))}
+        </details>
+      ))}
+      <p class="muted gs-fineprint">
+        A shared SKILL.md does not guarantee shared installation, invocation controls, or permissions; see the
+        <a class="inline-link" href={`${repo}/blob/main/references/portability.md`}>host portability matrix</a>.
+        Release assets, checksums, and source bundles are described in
+        <a class="inline-link" href={`${repo}/blob/main/references/distribution.md`}>distribution</a>.
+      </p>
+    </div>
+    <p class="sr-only" role="status" id="copy-status"></p>
+  </div>
+</section>
+
+<style>
+  .get-started { padding-block: 96px; }
+  .gs-heading { display: grid; grid-template-columns: 1.1fr 1fr; gap: 3rem; align-items: end; margin-bottom: 2.5rem; }
+  .gs-heading p.muted { font-size: .95rem; line-height: 1.8; margin: 0; }
+  .gs-steps { list-style: none; margin: 0; padding: 0; }
+  .gs-step { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 1.25rem; padding-block: 2rem; border-top: 1px solid var(--read-line); }
+  .gs-number { font: 600 .85rem var(--mono); color: var(--read-accent); padding-top: .3rem; }
+  .gs-body { min-width: 0; }
+  .gs-body h3 { font-size: 1.35rem; font-weight: 600; letter-spacing: -.03em; margin: 0 0 .6rem; }
+  .gs-body > p { font-size: .95rem; line-height: 1.75; max-width: 46rem; margin: 0 0 1rem; }
+  .gs-panel { margin-top: .9rem; max-width: 52rem; }
+  .gs-note { font-size: .82rem; line-height: 1.7; margin-top: .8rem; max-width: 46rem; }
+  .gs-fallbacks { border-top: 1px solid var(--read-line); padding-top: 2rem; }
+  .gs-fallbacks h3 { font-size: 1.05rem; font-weight: 600; margin: 0 0 1rem; }
+  details { border: 1px solid var(--read-line); padding: .9rem 1.1rem; margin-top: .75rem; }
+  summary { cursor: pointer; font-weight: 600; }
+  details > p { font-size: .88rem; line-height: 1.7; margin: .8rem 0 0; max-width: 46rem; }
+  .gs-fineprint { font-size: .85rem; line-height: 1.7; margin-top: 1.5rem; max-width: 46rem; }
+  .inline-link { color: var(--read-accent); text-decoration: underline; text-underline-offset: 3px; }
+
+  @media (max-width: 760px) {
+    .get-started { padding-block: 60px; }
+    .gs-heading { grid-template-columns: 1fr; gap: 1rem; }
+    .gs-step { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+  }
+</style>
+
+<script>
+  const status = document.getElementById('copy-status');
+  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((btn) => {
+    const cmd = document.getElementById(btn.dataset.copy ?? '');
+    if (!cmd) return;
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(cmd.textContent?.trim() ?? '');
+        btn.textContent = 'Copied';
+        if (status) status.textContent = 'Copied to clipboard';
+        setTimeout(() => {
+          btn.textContent = 'Copy';
+          if (status) status.textContent = '';
+        }, 2000);
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(cmd);
+        window.getSelection()?.removeAllRanges();
+        window.getSelection()?.addRange(range);
+        if (status) status.textContent = 'Copy failed; command selected';
+      }
+    });
+  });
+</script>

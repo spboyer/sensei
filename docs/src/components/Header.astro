@@ -1,0 +1,41 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const repo = 'https://github.com/spboyer/sensei';
+---
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href={`${base}/`} aria-label="Sensei home">sensei<span class="brand-dot">.</span></a>
+    <nav aria-label="Primary">
+      <a class="nav-optional" href={`${base}/#get-started`}>Get started</a>
+      <a class="nav-optional" href={`${base}/#features`}>Features</a>
+      <a class="nav-optional" href={`${repo}#readme`}>Docs</a>
+      <a class="nav-optional" href={`${base}/releases/`}>Releases</a>
+      <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch color theme">Theme</button>
+      <a class="github-link" href={repo}><span class="github-label">GitHub</span><span aria-hidden="true">★</span></a>
+    </nav>
+  </div>
+</header>
+
+<script>
+  const root = document.documentElement;
+  const label = (theme: string) => (theme === 'dark' ? 'Light' : 'Dark');
+  document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
+    const sync = () => {
+      const current = root.dataset.theme === 'light' ? 'light' : 'dark';
+      btn.textContent = label(current);
+      btn.setAttribute('aria-label', `Switch to ${label(current).toLowerCase()} theme`);
+    };
+    sync();
+    btn.addEventListener('click', () => {
+      const next = root.dataset.theme === 'light' ? 'dark' : 'light';
+      root.dataset.theme = next;
+      try {
+        localStorage.setItem('sensei-theme', next);
+      } catch {
+        // Storage can be unavailable (private mode); the theme still applies for this page.
+      }
+      sync();
+    });
+  });
+</script>
