@@ -88,3 +88,4 @@ html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; }
 }
+main:focus { outline: none; }
