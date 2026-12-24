@@ -47,9 +47,9 @@ html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
 .button:hover { transform: translateY(-2px); }
 .button-primary { background: var(--ember); color: var(--ink); }
 .button-primary:hover { background: var(--ember-hover); }
-.button-outline { color: var(--paper); border-color: #5a4f46; }
+.button-outline { color: var(--paper); border-color: var(--ink-muted); }
 .button-outline:hover { border-color: var(--ember); }
-.reading-band .button-outline { color: var(--read-text); border-color: var(--read-line); }
+.reading-band .button-outline { color: var(--read-text); border-color: var(--read-muted); }
 .reading-band .button-outline:hover { border-color: var(--read-accent); }
 .text-link { display: inline-flex; gap: .6rem; align-items: center; font-size: .85rem; font-weight: 650; text-decoration: underline; text-underline-offset: 5px; text-decoration-color: #7a6d62; }
 .text-link:hover { text-decoration-thickness: 2px; }
@@ -69,9 +69,9 @@ html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
 .reading-band .panel { border-color: var(--read-line); background: var(--read-raised); color: var(--read-text); }
 .panel-label { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .7rem 1rem; border-bottom: 1px solid var(--ink-line); font: .68rem/1.5 var(--mono); letter-spacing: .08em; color: var(--ink-muted); }
 .reading-band .panel-label { border-color: var(--read-line); color: var(--read-muted); }
-.panel pre { margin: 0; padding: 1.1rem 1rem; overflow-x: auto; white-space: pre; font: .8rem/1.85 var(--mono); }
-.copy-button { color: inherit; background: transparent; border: 1px solid currentColor; padding: .25rem .6rem; font: .7rem var(--sans, sans-serif); letter-spacing: 0; cursor: pointer; opacity: .85; }
-.copy-button:hover { opacity: 1; }
+.panel pre { margin: 0; padding: 1.1rem 1rem; white-space: pre-wrap; overflow-wrap: anywhere; font: .8rem/1.85 var(--mono); }
+.copy-button { color: inherit; background: transparent; border: 1px solid currentColor; min-height: 1.75rem; padding: .25rem .6rem; font: .75rem var(--font-sans); letter-spacing: 0; cursor: pointer; }
+.copy-button:hover { text-decoration: underline; }
 .prompt { color: var(--ember); user-select: none; }
 .reading-band .prompt { color: var(--read-accent); }
 
@@ -83,7 +83,6 @@ html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
 }
 @media (max-width: 480px) {
   .container { width: calc(100% - 32px); }
-  .github-link .github-label { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

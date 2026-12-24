@@ -128,8 +128,9 @@ const fallbacks = [
     blocks: [
       {
         id: 'yaml',
-        label: 'Workflow step',
+        label: 'Workflow steps',
         text: lines(
+          '- uses: actions/checkout@v4',
           '- uses: spboyer/sensei@v1.7.1',
           '  with:',
           '    command: check',
@@ -178,7 +179,7 @@ const fallbacks = [
 
     <ol class="gs-steps">
       {steps.map((step) => (
-        <li class="gs-step">
+        <li class="gs-step" id={step.id === 'run' ? 'try-on-your-skill' : undefined}>
           <span class="gs-number" aria-hidden="true">{step.number}</span>
           <div class="gs-body">
             <h3>{step.title}</h3>
@@ -219,9 +220,9 @@ const fallbacks = [
         </details>
       ))}
       <p class="muted gs-fineprint">
-        A shared SKILL.md does not guarantee shared installation, invocation controls, or permissions; see the
+        A shared SKILL.md does not guarantee shared installation, invocation controls, or permissions; see the{' '}
         <a class="inline-link" href={`${repo}/blob/main/references/portability.md`}>host portability matrix</a>.
-        Release assets, checksums, and source bundles are described in
+        Release assets, checksums, and source bundles are described in{' '}
         <a class="inline-link" href={`${repo}/blob/main/references/distribution.md`}>distribution</a>.
       </p>
     </div>

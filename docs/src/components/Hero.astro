@@ -16,14 +16,15 @@ const profiles = [
       <p class="eyebrow hero-eyebrow"><span class="status-dot" aria-hidden="true"></span>Evidence engine for Agent Skills · v1.7.1</p>
       <h1 id="hero-title" class="display">Validate the whole skill. <em>Prove</em> what improves.</h1>
       <p class="lede muted">
-        Sensei checks portable frontmatter and host compatibility, analyzes every
-        resource a skill loads, and compares observed behavior against a baseline.
+        Sensei checks portable frontmatter and host compatibility, maps linked
+        resources, and optionally compares observed behavior against a baseline.
         Missing evidence stays <code>unknown</code>; it never becomes a pass.
       </p>
       <div class="actions hero-actions">
         <a class="button button-primary" href="#get-started">Get started <span aria-hidden="true">→</span></a>
         <a class="button button-outline" href={repo}>Star on GitHub <span aria-hidden="true">★</span></a>
         <a class="text-link" href={`${repo}#readme`}>Read the docs <span aria-hidden="true">↗</span></a>
+        <a class="text-link" href="#try-on-your-skill">Try on your skill <span aria-hidden="true">↓</span></a>
       </div>
       <p class="hero-note">Open source · MIT · Copilot CLI plugin · GitHub Releases · GitHub Action</p>
     </div>
@@ -45,7 +46,7 @@ const profiles = [
         <p class="panel-footnote">Six profiles, no composite grade. Each finding states its basis and evidence level.</p>
       </div>
       <figcaption id="hero-visual-caption" class="visual-caption">
-        Illustrative output shape, not a real run.
+        Illustrative evidence summary, not a real run.
       </figcaption>
     </figure>
   </div>
