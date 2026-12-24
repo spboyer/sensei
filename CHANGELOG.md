@@ -4,6 +4,16 @@
 
 No unreleased changes.
 
+## 1.7.2 - 2026-12-24
+
+### Fixed
+
+- Token and character counts now match for LF, CRLF, and CR line endings, so
+  budgets give the same result on Windows and Linux. Windows users may see
+  slightly lower counts
+  ([#149](https://github.com/spboyer/sensei/issues/149),
+  [#154](https://github.com/spboyer/sensei/pull/154)).
+
 ## 1.7.1 - 2026-12-22
 
 ### Fixes

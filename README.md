@@ -128,14 +128,14 @@ New-Item -ItemType Directory -Force ".github\skills" | Out-Null
 git clone https://github.com/spboyer/sensei.git ".github\skills\sensei"
 ```
 
-**Pinned release** (add `--branch v1.7.1 --depth 1` to either command):
+**Pinned release** (add `--branch v1.7.2 --depth 1` to either command):
 
 ```bash
-git clone --branch v1.7.1 --depth 1 https://github.com/spboyer/sensei.git "$HOME/.copilot/skills/sensei"
+git clone --branch v1.7.2 --depth 1 https://github.com/spboyer/sensei.git "$HOME/.copilot/skills/sensei"
 ```
 
 ```powershell
-git clone --branch v1.7.1 --depth 1 https://github.com/spboyer/sensei.git "$HOME\.copilot\skills\sensei"
+git clone --branch v1.7.2 --depth 1 https://github.com/spboyer/sensei.git "$HOME\.copilot\skills\sensei"
 ```
 
 **Optional:** `npx skills add spboyer/sensei`. This npm-hosted installer fetches
@@ -201,7 +201,7 @@ an optional channel and may lag.
 #### CLI from a GitHub Release
 
 ```powershell
-$package = 'https://github.com/spboyer/sensei/releases/download/v1.7.1/spboyer-sensei-1.7.1.tgz'
+$package = 'https://github.com/spboyer/sensei/releases/download/v1.7.2/spboyer-sensei-1.7.2.tgz'
 npm install --global $package
 sensei score .
 sensei score . --profile=copilot
@@ -227,7 +227,7 @@ any results from readable files.
 ```yaml
 steps:
   - uses: actions/checkout@v4
-  - uses: spboyer/sensei@v1.7.1
+  - uses: spboyer/sensei@v1.7.2
     with:
       command: check
       root: .
@@ -331,9 +331,8 @@ a host loaded a skill.
 
 ## Distribution and Release Status
 
-Version **1.7.1** makes `count` and `suggest` exit with status `1` on incomplete
-scans and stops advisory scoring from counting negative clauses as positive
-triggers. See the
+Version **1.7.2** makes token and character counts independent of line endings,
+so budgets give the same result on Windows and Linux. See the
 [changelog](https://github.com/spboyer/sensei/blob/main/CHANGELOG.md) for the full
 release notes.
 GitHub is the authoritative release channel. Each release includes a compiled
@@ -389,7 +388,7 @@ For CLI use without npm registry publication. This one-line form skips the
 [checksum check](references/distribution.md#install-the-sensei-engine):
 
 ```bash
-npm install --global https://github.com/spboyer/sensei/releases/download/v1.7.1/spboyer-sensei-1.7.1.tgz
+npm install --global https://github.com/spboyer/sensei/releases/download/v1.7.2/spboyer-sensei-1.7.2.tgz
 sensei check .
 ```
 
