@@ -149,6 +149,7 @@ export function count(paths: string[], options: CountOptions = {}): void {
   const errors: TokenScanError[] = [];
   const filesToProcess = collectMarkdownFiles(rootDir, paths, errors);
   const { results: readable, failedFiles } = readScannedFiles(
+    rootDir,
     filesToProcess,
     (file, content) => countFile(file, content, rootDir),
     errors

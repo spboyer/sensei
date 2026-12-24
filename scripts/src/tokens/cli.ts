@@ -45,6 +45,7 @@ Options:
   --min-tokens=<n>     Filter files with less than n tokens (count only)
   --no-total           Hide total row (count only)
   --strict             Fail on exceeded limits (check only); incomplete scans always fail
+  --expect=<file>      Require the scan to cover a file inventory (check only)
   --quiet              Suppress table output, not JSON or errors (check only)
   --root=<path>        Resolve paths and default config from this project root
   --config=<path>      Use a specific token limits JSON file
@@ -128,6 +129,12 @@ export function parseArgs(args: string[]): { command: string; paths: string[]; o
       options.config = readOptionValue(args, ++i, '--config');
     } else if (arg.startsWith('--config=')) {
       options.config = arg.slice(9);
+    } else if (command === 'check' && arg === '--expect') {
+      options.expect = readOptionValue(args, ++i, '--expect');
+    } else if (command === 'check' && arg.startsWith('--expect=')) {
+      const value = arg.slice('--expect='.length);
+      if (!value) throw new Error('Missing value for --expect');
+      options.expect = value;
     } else if (!arg.startsWith('-')) {
       paths.push(arg);
     } else if (command === 'eval') {

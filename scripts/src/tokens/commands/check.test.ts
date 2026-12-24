@@ -194,6 +194,33 @@ describe('token scan error handling', () => {
     expect(process.exitCode).toBe(1);
   });
 
+  it('distinguishes expected read failures from descendants unseen after a discovery failure', () => {
+    const blockedDir = join(root, 'blocked');
+    const dangling = join(root, 'dangling.md');
+    mkdirSync(blockedDir);
+    writeFileSync(join(blockedDir, 'SKILL.md'), '# exists');
+    deny('readdir', blockedDir);
+    try {
+      symlinkSync(join(root, 'missing-target.md'), dangling, 'file');
+    } catch (error) {
+      if (process.platform !== 'win32' || getFsErrorCode(error) !== 'EPERM') throw error;
+      writeFileSync(dangling, '# unreadable');
+      deny('read', dangling, 'ENOENT', 'ENOENT: dangling symlink');
+    }
+    writeFileSync(join(root, 'expected.txt'), 'good.md\ndangling.md\nblocked/SKILL.md\n');
+
+    check([], { root, expect: 'expected.txt', format: 'json' });
+    expect(JSON.parse(stdout[0])).toMatchObject({
+      complete: false, totalFiles: 1, discoveredFiles: 2, failedFiles: 1,
+      expectedFiles: 3, missingFiles: ['blocked/SKILL.md'],
+      errors: expect.arrayContaining([
+        expect.objectContaining({ stage: 'discovery', path: blockedDir }),
+        expect.objectContaining({ stage: 'read', path: dangling })
+      ])
+    });
+    expect(process.exitCode).toBe(1);
+  });
+
   it.each([false, true])('reports an all-unreadable table unless quiet (quiet: %s)', quiet => {
     const file = join(root, 'good.md');
     deny('read', file);
