@@ -4,6 +4,18 @@
 
 No unreleased changes.
 
+## 1.8.0 - 2026-12-24
+
+### Added
+
+- `check --expect <file>` compares the scan against a checked-in Markdown
+  inventory maintained independently of discovery. Missing expected files fail
+  the check and appear in the table summary and JSON `missingFiles`; JSON also
+  reports the unique `expectedFiles` count. The GitHub Action accepts the same
+  inventory through its optional `expect` input
+  ([#150](https://github.com/spboyer/sensei/issues/150),
+  [#157](https://github.com/spboyer/sensei/pull/157)).
+
 ## 1.7.2 - 2026-12-24
 
 ### Fixed

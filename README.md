@@ -128,14 +128,14 @@ New-Item -ItemType Directory -Force ".github\skills" | Out-Null
 git clone https://github.com/spboyer/sensei.git ".github\skills\sensei"
 ```
 
-**Pinned release** (add `--branch v1.7.2 --depth 1` to either command):
+**Pinned release** (add `--branch v1.8.0 --depth 1` to either command):
 
 ```bash
-git clone --branch v1.7.2 --depth 1 https://github.com/spboyer/sensei.git "$HOME/.copilot/skills/sensei"
+git clone --branch v1.8.0 --depth 1 https://github.com/spboyer/sensei.git "$HOME/.copilot/skills/sensei"
 ```
 
 ```powershell
-git clone --branch v1.7.2 --depth 1 https://github.com/spboyer/sensei.git "$HOME\.copilot\skills\sensei"
+git clone --branch v1.8.0 --depth 1 https://github.com/spboyer/sensei.git "$HOME\.copilot\skills\sensei"
 ```
 
 **Optional:** `npx skills add spboyer/sensei`. This npm-hosted installer fetches
@@ -201,7 +201,7 @@ an optional channel and may lag.
 #### CLI from a GitHub Release
 
 ```powershell
-$package = 'https://github.com/spboyer/sensei/releases/download/v1.7.2/spboyer-sensei-1.7.2.tgz'
+$package = 'https://github.com/spboyer/sensei/releases/download/v1.8.0/spboyer-sensei-1.8.0.tgz'
 npm install --global $package
 sensei score .
 sensei score . --profile=copilot
@@ -233,7 +233,7 @@ still checked. JSON adds `expectedFiles` (the unique count) and `missingFiles`.
 ```yaml
 steps:
   - uses: actions/checkout@v4
-  - uses: spboyer/sensei@v1.7.2
+  - uses: spboyer/sensei@v1.8.0
     with:
       command: check
       root: .
@@ -242,7 +242,7 @@ steps:
       strict: 'true'
 ```
 
-With an Action ref that supports `--expect`, set the optional `expect` input
+To check against an inventory, set the optional `expect` input
 to your inventory path (for example, `expect: expected-files.txt`).
 
 #### Library API
@@ -340,8 +340,8 @@ a host loaded a skill.
 
 ## Distribution and Release Status
 
-Version **1.7.2** makes token budgets independent of line endings on Windows and
-Linux. The `count` and `compare` commands also normalize character counts. See the
+Version **1.8.0** lets you check that a scan covers a checked-in Markdown
+inventory with `check --expect` or the GitHub Action's `expect` input. See the
 [changelog](https://github.com/spboyer/sensei/blob/main/CHANGELOG.md) for the full
 release notes.
 GitHub is the authoritative release channel. Each release includes a compiled
@@ -397,7 +397,7 @@ For CLI use without npm registry publication. This one-line form skips the
 [checksum check](references/distribution.md#install-the-sensei-engine):
 
 ```bash
-npm install --global https://github.com/spboyer/sensei/releases/download/v1.7.2/spboyer-sensei-1.7.2.tgz
+npm install --global https://github.com/spboyer/sensei/releases/download/v1.8.0/spboyer-sensei-1.8.0.tgz
 sensei check .
 ```
 
