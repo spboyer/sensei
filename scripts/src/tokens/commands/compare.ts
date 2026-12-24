@@ -9,6 +9,7 @@ import { join, relative } from 'node:path';
 import { findMarkdownFiles, reportDiscoveryErrorWhenDebug } from './utils.js';
 import {
   estimateTokens,
+  normalizeLineEndings,
   normalizePath,
   MAX_GIT_BUFFER_SIZE,
   GIT_OPERATION_TIMEOUT,
@@ -181,7 +182,7 @@ function readGitBlobSizes(oids: string[]): Map<string, number> {
 function measureContent(content: string): FileTokens {
   return {
     tokens: estimateTokens(content),
-    characters: content.length,
+    characters: normalizeLineEndings(content).length,
     lines: content.split('\n').length
   };
 }

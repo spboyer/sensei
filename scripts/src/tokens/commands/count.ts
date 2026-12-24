@@ -6,6 +6,7 @@ import { relative } from 'node:path';
 import { collectMarkdownFiles, readScannedFiles, reportScanErrors, resolveRootDir } from './utils.js';
 import {
   estimateTokens,
+  normalizeLineEndings,
   normalizePath,
   type TokenMetadata,
   type TokenScanError,
@@ -47,7 +48,7 @@ function countFile(filePath: string, content: string, rootDir: string): FileResu
   return {
     path: normalizePath(relative(rootDir, filePath)),
     tokens: estimateTokens(content),
-    characters: content.length,
+    characters: normalizeLineEndings(content).length,
     lines: content.split('\n').length
   };
 }

@@ -176,9 +176,13 @@ export const DEFAULT_LIMITS: TokenLimitsConfig = {
   }
 };
 
+export function normalizeLineEndings(text: string): string {
+  return text.replace(/\r\n?/g, '\n');
+}
+
 /** Estimates token count (~4 chars/token) */
 export function estimateTokens(text: string): number {
-  return Math.ceil(text.length / CHARS_PER_TOKEN);
+  return Math.ceil(normalizeLineEndings(text).length / CHARS_PER_TOKEN);
 }
 
 /** Checks if file has markdown extension */
