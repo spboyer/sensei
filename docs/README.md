@@ -29,9 +29,10 @@ docs/
 │   │   ├── index.astro        # Landing page
 │   │   ├── contributing.astro # Contributor verification guide
 │   │   └── releases.astro     # Release notes and downloads
-│   └── styles/
-│       ├── global.css         # Tailwind aliases and shared styles
-│       └── tokens.css         # Ink & Ember palette
+│   ├── styles/
+│   │   ├── global.css         # Tailwind aliases and shared styles
+│   │   └── tokens.css         # Ink & Ember palette
+│   └── version.ts             # Release tag and asset names from the root package.json
 └── tsconfig.json
 ```
 

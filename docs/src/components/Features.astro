@@ -1,4 +1,6 @@
 ---
+import { tag } from '../version';
+
 const repo = 'https://github.com/spboyer/sensei';
 const ref = (path: string) => `${repo}/blob/main/${path}`;
 
@@ -41,7 +43,7 @@ const features = [
   {
     eyebrow: 'integrate',
     title: 'CI and library entry points',
-    body: 'Pin spboyer/sensei@v1.7.1 as a GitHub Action, or import /score, /analyze, /parse, and /checks into your own tooling. --emit-proof writes a static audit artifact.',
+    body: `Pin spboyer/sensei@${tag} as a GitHub Action, or import /score, /analyze, /parse, and /checks into your own tooling. --emit-proof writes a static audit artifact.`,
     command: "import { scoreSkillContent } from '@spboyer/sensei/score';",
     link: { href: `${repo}#external-integration-modes`, text: 'Integration modes' },
   },
