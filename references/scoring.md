@@ -133,6 +133,7 @@ Sensei's workflow suggests about 500 tokens in `SKILL.md` and references near
 2000 tokens. These are local authoring targets. The specification recommends
 under 5000 tokens and 500 lines, not a mandatory 500-token maximum.
 The CLI uses a character-based token estimate, not an exact tokenizer.
+It normalizes line endings to LF before counting.
 
 `check` reports configured `.token-limits.json` threshold breaches; `--strict`
 makes those breaches fail. Invalid configuration and incomplete scans fail

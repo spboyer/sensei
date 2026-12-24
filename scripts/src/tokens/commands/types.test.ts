@@ -6,6 +6,7 @@ import { describe, it, expect } from 'vitest';
 import {
   estimateTokens,
   isMarkdownFile,
+  normalizeLineEndings,
   normalizePath,
   globToRegex,
   matchesPattern,
@@ -20,6 +21,14 @@ describe('estimateTokens', () => {
     expect(estimateTokens('testing')).toBe(2);
     expect(estimateTokens('a'.repeat(100))).toBe(25);
   });
+
+  it.each(['\n', '\r\n', '\r'])('estimates the same tokens with %j line endings', ending => {
+    expect(estimateTokens(['abc', 'def', ''].join(ending))).toBe(2);
+  });
+});
+
+it('normalizes mixed line endings without removing blank lines', () => {
+  expect(normalizeLineEndings('a\r\n\r\nb\rc\n')).toBe('a\n\nb\nc\n');
 });
 
 describe('isMarkdownFile', () => {

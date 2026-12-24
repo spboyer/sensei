@@ -101,6 +101,29 @@ description: "Analyze meeting notes. DO NOT USE FOR: sending messages."
     ]);
   });
 
+  it('counts and checks LF and CRLF files identically at the token limit', { timeout: REGRESSION_TIMEOUT_MS }, () => {
+    const files = ['lf.md', 'crlf.md'];
+    writeFileSync(join(tempDir, 'lf.md'), 'abc\ndef\n');
+    writeFileSync(join(tempDir, 'crlf.md'), 'abc\r\ndef\r\n');
+    writeFileSync(join(tempDir, 'limits.json'), '{"defaults":{"*.md":2}}');
+    const args = ['--root', tempDir, '--format=json'];
+
+    const count = JSON.parse(runCli(['count', ...args, ...files], process.cwd()));
+    for (const file of files) {
+      expect(count.files[file]).toMatchObject({ tokens: 2, characters: 8 });
+    }
+
+    const check = spawnCli(['check', ...args, '--config', 'limits.json', '--strict', ...files], process.cwd());
+    expect(check.stderr).toBe('');
+    expect(JSON.parse(check.stdout)).toMatchObject({
+      exceededCount: 0,
+      results: expect.arrayContaining(files.map(file => expect.objectContaining({
+        file, tokens: 2, limit: 2, exceeded: false
+      })))
+    });
+    expect(check.status).toBe(0);
+  });
+
   it('keeps optional suggestions out of spec results in CLI JSON and real proof', () => {
     const proofPath = join(tempDir, 'audit.md');
     const result = JSON.parse(runCli(['score', '--root', tempDir, '--format=json', `--emit-proof=${proofPath}`], process.cwd()));
