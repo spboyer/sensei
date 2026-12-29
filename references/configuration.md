@@ -88,12 +88,11 @@ unique read failures and `discoveredFiles` adds readable files. Discovery
 errors don't affect either count. `check` also reports `results` and counts
 readable results in `totalFiles`. See [scoring](scoring.md).
 
-`check --expect=files.txt` asserts coverage against a nonempty UTF-8 inventory
-relative to `--root`. List one root-relative path per line; blank lines and `#`
-comments are ignored. Paths are normalized and matched case-sensitively;
-duplicates count once. JSON adds `expectedFiles` and `missingFiles`. Missing
-entries fail the check. Read failures aren't missing, but expected paths
-unseen because directory discovery failed are.
+`check --expect=files.txt` reads a nonempty UTF-8 list relative to `--root`:
+one root-relative path per line, ignoring blanks and `#` comments. Matching
+normalizes and deduplicates paths but preserves case. Missing entries fail the
+check (undiscovered, not unreadable); JSON adds `expectedFiles` and `missingFiles`.
+A leading BOM is stripped; invalid UTF-8 exits 1 with stderr only, even in JSON mode.
 
 Set workflow overrides in the prompt, e.g. `target High adherence`, `max 3
 iterations`, or `token target 800`. Use `--fast` for a manual `prompts.md` review

@@ -58,11 +58,20 @@ function checkFile(
 }
 
 function readExpectedFiles(rootDir: string, listPath: string): Set<string> {
-  let content: string;
+  let bytes: Buffer;
   try {
-    content = readFileSync(resolvePathFromRoot(rootDir, listPath), 'utf8');
+    bytes = readFileSync(resolvePathFromRoot(rootDir, listPath));
   } catch (error) {
     throw new Error(`Cannot read --expect file "${listPath}": ${getErrorMessage(error)}`);
+  }
+
+  let content: string;
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  try {
+    content = decoder.decode(bytes);
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
+    throw new Error(`--expect file "${listPath}" is not valid UTF-8.`);
   }
 
   const expectedFiles = new Set<string>();

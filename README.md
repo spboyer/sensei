@@ -224,8 +224,10 @@ any results from readable files.
 
 Use `sensei check --expect expected-files.txt` to assert that a scan covers a
 checked-in inventory independent of discovery. The UTF-8 list is resolved from
-`--root` and contains one root-relative file path per line. Missing entries
-make the scan incomplete even without `--strict`; extra discovered files are
+`--root` and contains one root-relative file path per line. A leading BOM is
+stripped; invalid UTF-8 exits 1 with an error on stderr and no report, even with
+`--format=json`. Missing entries make the scan incomplete even without
+`--strict`; extra discovered files are
 still checked. JSON adds `expectedFiles` (the unique count) and `missingFiles`.
 
 #### GitHub Action
