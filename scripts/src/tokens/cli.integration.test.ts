@@ -230,6 +230,37 @@ description: "Analyze meeting notes. DO NOT USE FOR: sending messages."
     expect(result.stdout).toBe('');
   }, REGRESSION_TIMEOUT_MS);
 
+  it('rejects malformed UTF-8 in an expected inventory before reporting coverage', () => {
+    const note = 'note-\uFFFD.md';
+    writeFileSync(join(tempDir, note), '# A note');
+    writeFileSync(join(tempDir, 'expected.txt'), Buffer.from('6e6f74652dff2e6d640a', 'hex'));
+
+    const result = spawnCli([
+      'check', '--root', tempDir, '--expect=expected.txt', '--strict', '--format=json', note
+    ], process.cwd());
+    expect(result.stderr.trim()).toBe('Error: --expect file "expected.txt" is not valid UTF-8.');
+    expect(result.stdout).toBe('');
+    expect(result.status).toBe(1);
+  }, REGRESSION_TIMEOUT_MS);
+
+  it.each([
+    { encoding: 'literal U+FFFD', inventory: 'note-\uFFFD.md', missingFiles: [] },
+    { encoding: 'a leading BOM', inventory: '\uFEFFnote-\uFFFD.md', missingFiles: [] },
+    { encoding: 'a multibyte path not on disk', inventory: 'note-\u00E9.md', missingFiles: ['note-\u00E9.md'] }
+  ])('reports coverage for a valid UTF-8 inventory with $encoding', ({ inventory, missingFiles }) => {
+    const note = 'note-\uFFFD.md';
+    writeFileSync(join(tempDir, note), '# A note');
+    writeFileSync(join(tempDir, 'expected.txt'), `${inventory}\n`, 'utf8');
+
+    const result = spawnCli([
+      'check', '--root', tempDir, '--expect=expected.txt', '--strict', '--format=json', note
+    ], process.cwd());
+    const complete = missingFiles.length === 0;
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(complete ? 0 : 1);
+    expect(JSON.parse(result.stdout)).toMatchObject({ complete, expectedFiles: 1, missingFiles, errors: [] });
+  }, REGRESSION_TIMEOUT_MS);
+
   it('distinguishes unusable inventories from missing explicit scan paths', () => {
     const args = ['check', '--root', tempDir, '--format=json'];
     const unreadable = spawnCli([...args, '--expect=expected.txt'], process.cwd());
