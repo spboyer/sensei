@@ -4,6 +4,22 @@
 
 No unreleased changes.
 
+## 1.8.1 - 2026-12-30
+
+### Fixed
+
+- `check --expect` rejects an inventory that is not valid UTF-8. Malformed
+  bytes were replaced with U+FFFD and could report complete coverage; the check
+  now exits 1 with an error naming the inventory on stderr and no stdout,
+  even with `--format=json`. A leading BOM is stripped, and a literal U+FFFD in
+  a valid inventory still matches
+  ([#161](https://github.com/spboyer/sensei/issues/161),
+  [#162](https://github.com/spboyer/sensei/pull/162)).
+- Timing-dependent behavioral evaluation tests no longer fail intermittently on
+  Windows. This change is test-only and does not affect the CLI
+  ([#156](https://github.com/spboyer/sensei/issues/156),
+  [#163](https://github.com/spboyer/sensei/pull/163)).
+
 ## 1.8.0 - 2026-12-24
 
 ### Added
