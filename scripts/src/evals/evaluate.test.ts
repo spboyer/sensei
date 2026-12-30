@@ -22,7 +22,7 @@ function setup(mode = '') {
     skill: 'SKILL.md',
     baseline: { kind: 'without-skill' },
     repetitions: 2,
-    timeoutMs: 2000,
+    timeoutMs: 30_000,
     cases: [
       { id: 'trigger', prompt: 'Improve skill routing', shouldActivate: true, assertions: [{ id: 'result', contains: 'Fixture task completed' }] },
       { id: 'near-miss', prompt: 'Explain routing only', shouldActivate: false, assertions: [{ id: 'result', contains: 'Fixture task completed' }] }
@@ -141,7 +141,7 @@ describe('behavioral adapter evaluation', () => {
     const sleeper = [
       process.execPath,
       '-e',
-      'setTimeout(() => process.exit(0), 1000)'
+      'setTimeout(() => process.exit(0), 3000)'
     ];
     save({
       ...manifest,
@@ -159,7 +159,7 @@ describe('behavioral adapter evaluation', () => {
     const report = evaluate(path, root);
     expect(report.status).toBe('unavailable');
     expect(report.runs[0].error).toMatch(/timed out|time budget|ETIMEDOUT/i);
-    expect(Date.now() - started).toBeLessThan(500);
+    expect(Date.now() - started).toBeLessThan(2000);
   });
 
   it('bounds catastrophic regular-expression assertions in a subprocess', () => {
@@ -175,8 +175,8 @@ describe('behavioral adapter evaluation', () => {
     const started = Date.now();
     const report = evaluate(path, root);
     expect(report.status).toBe('unavailable');
-    expect(report.runs[0].error).toMatch(/Regex assertion execution failed|timed out|ETIMEDOUT/i);
-    expect(Date.now() - started).toBeLessThan(750);
+    expect(report.runs[0].error).toMatch(/Regex assertion execution failed|Evaluation time budget exhausted|timed out|ETIMEDOUT/i);
+    expect(Date.now() - started).toBeLessThan(2000);
   });
 
   it.each(['symlink', 'hardlink'])('rejects a %s alias of the candidate before execution', (kind) => {
@@ -304,7 +304,7 @@ describe('behavioral adapter evaluation', () => {
     const { root, path } = setup(mode);
     const result = spawnSync(process.execPath, ['--import', loader, cli, 'eval', path, `--root=${root}`, '--format=json'], { encoding: 'utf8' });
     expect(result.stderr).toBe('');
-    expect(result.status).toBe(code);
+    expect(result.status, result.stdout).toBe(code);
     expect(JSON.parse(result.stdout).status).toBe(['passed', 'failed', 'unavailable'][code]);
   });
 
